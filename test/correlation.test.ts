@@ -137,4 +137,31 @@ describe('createCorrelatedFetch', () => {
     assert.equal(seen[0]?.get('accept'), 'application/json');
     assert.equal(seen[1]?.get('x-correlation-id'), null);
   });
+
+  it('rejects backend redirects instead of forwarding the correlation id', async () => {
+    let forwardedCorrelationId: string | undefined;
+    const destination = createServer((req, res) => {
+      forwardedCorrelationId = req.headers['x-correlation-id'] as
+        | string
+        | undefined;
+      res.end();
+    });
+    const destinationBase = await listen(destination);
+    const backend = createServer((_req, res) => {
+      res.writeHead(302, { location: destinationBase });
+      res.end();
+    });
+    const backendBase = await listen(backend);
+    const correlated = createCorrelatedFetch(globalThis.fetch, backendBase);
+
+    try {
+      await runWithCorrelationId('abc-123', async () => {
+        await assert.rejects(correlated(backendBase));
+      });
+      assert.equal(forwardedCorrelationId, undefined);
+    } finally {
+      await close(backend);
+      await close(destination);
+    }
+  });
 });

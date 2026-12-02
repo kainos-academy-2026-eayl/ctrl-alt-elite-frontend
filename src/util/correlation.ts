@@ -46,6 +46,6 @@ export function createCorrelatedFetch(
       init?.headers ?? (input instanceof Request ? input.headers : undefined),
     );
     headers.set(CORRELATION_HEADER, id);
-    return baseFetch(input, { ...init, headers });
+    return baseFetch(input, { ...init, headers, redirect: 'error' });
   };
 }

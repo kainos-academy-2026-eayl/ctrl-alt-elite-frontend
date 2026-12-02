@@ -27,8 +27,15 @@ export function errorHandler(
   next: NextFunction,
 ): void {
   console.error(
-    `Unexpected error while handling a request (correlationId ${res.locals.correlationId}):`,
-    error,
+    JSON.stringify({
+      time: new Date().toISOString(),
+      level: 'error',
+      service: 'frontend',
+      msg: 'unexpected error while handling a request',
+      correlationId: res.locals.correlationId,
+      error: error instanceof Error ? error.message : String(error),
+      ...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
+    }),
   );
   if (res.headersSent) {
     next(error);
