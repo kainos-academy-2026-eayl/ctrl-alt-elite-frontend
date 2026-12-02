@@ -284,7 +284,10 @@ describe('checkout (server-rendered, no JavaScript)', () => {
 
   beforeAll(async () => {
     frontend = createServer(
-      createApp(BACKEND_ORIGIN, { jwtSecret: TEST_JWT_SECRET }),
+      createApp(BACKEND_ORIGIN, {
+        jwtSecret: TEST_JWT_SECRET,
+        rateLimit: false,
+      }),
     );
     base = await listen(frontend);
   });

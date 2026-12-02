@@ -12,7 +12,7 @@ export interface ErrorPage {
   currentYear: number;
 }
 
-const KNOWN_STATUSES = new Set([404, 503]);
+const KNOWN_STATUSES = new Set([404, 429, 503]);
 
 export function buildErrorPage(status: number, now = new Date()): ErrorPage {
   const kind = KNOWN_STATUSES.has(status) ? String(status) : 'default';

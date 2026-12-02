@@ -423,6 +423,9 @@ const cy: Partial<Record<string, string>> = {
   'error.404.title': "Heb ddod o hyd i'r dudalen",
   'error.404.message':
     "Mae'n ddrwg gennym, nid oedd modd dod o hyd i'r dudalen honno. Efallai ei bod wedi'i symud neu ei dileu.",
+  'error.429.title': 'Gormod o ymdrechion',
+  'error.429.message':
+    "Mae'n ddrwg gennym, bu gormod o geisiadau o'ch cysylltiad. Arhoswch ychydig funudau a rhowch gynnig arall arni.",
   'error.503.title': "Nid yw'r gwasanaeth ar gael dros dro",
   'error.503.message':
     "Mae'n ddrwg gennym, nid yw'r rhan hon o'r wefan ar gael ar hyn o bryd. Rhowch gynnig arall arni ymhen ychydig.",
