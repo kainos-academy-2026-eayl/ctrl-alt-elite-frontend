@@ -8,6 +8,7 @@ import { describe, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { addI18nGlobals } from '../src/i18n/templates';
 import { errorHandler } from '../src/middleware/errorHandler';
+import { requestLogger } from '../src/middleware/requestLogger';
 import { buildErrorPage } from '../src/views/error.page';
 
 const VIEWS_DIRECTORY = fileURLToPath(
@@ -87,17 +88,24 @@ describe('error page', () => {
       nunjucks.configure(VIEWS_DIRECTORY, { autoescape: true, express: app }),
     );
     app.set('view engine', 'njk');
+    app.use(requestLogger);
     app.get('/boom', () => {
       throw new Error('Secret internal detail');
     });
     app.use(errorHandler);
 
     await withServer(app, async (origin) => {
+      const log = vi.spyOn(console, 'error');
       const res = await fetch(`${origin}/boom`);
       assert.equal(res.status, 500);
       const html = await res.text();
       assert.match(html, /<p class="eyebrow">Error 500<\/p>/);
       assert.doesNotMatch(html, /Secret internal detail/);
+      assert.equal(log.mock.calls.length, 1);
+      const record = JSON.parse(String(log.mock.calls[0]?.[0]));
+      assert.equal(record.correlationId, res.headers.get('x-correlation-id'));
+      assert.equal(record.error, 'Secret internal detail');
+      assert.match(record.stack, /Secret internal detail/);
     });
   });
 });

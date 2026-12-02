@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createApp } from './app';
+import { createCorrelatedFetch } from './util/correlation';
 
 if (!process.env.PORT) {
   throw new Error('PORT environment variable is not set');
@@ -34,6 +35,9 @@ if (
 ) {
   throw new Error('TRUST_PROXY must be true or false');
 }
+
+// Every backend call made while handling a request carries its correlation id.
+globalThis.fetch = createCorrelatedFetch(globalThis.fetch, BACKEND_ORIGIN);
 
 const app = createApp(BACKEND_ORIGIN, {
   jwtSecret: process.env.JWT_SECRET,
