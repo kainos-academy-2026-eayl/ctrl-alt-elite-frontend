@@ -6,7 +6,8 @@ const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_MINUTE = 60 * 1000;
 
 function tooManyRequests(req: Request, res: Response): void {
-  if (req.originalUrl.startsWith('/api/')) {
+  const pathname = req.originalUrl.split('?', 1)[0] ?? '';
+  if (/^\/api(?:\/|$)/i.test(pathname)) {
     res
       .status(429)
       .json({ message: 'Too many requests. Please try again later.' });

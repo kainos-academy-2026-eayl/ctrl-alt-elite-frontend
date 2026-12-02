@@ -158,7 +158,17 @@ export function createApp(
   // One shared counter, so the login page and the API cannot be combined to
   // get extra password guesses.
   const authRateLimit = rateLimit ? createAuthRateLimit() : noLimit;
-  app.post(['/api/auth/login', '/api/auth/register'], authRateLimit);
+  app.use('/api', (req, res, next) => {
+    const pathname = new URL(req.originalUrl, backendOrigin).pathname;
+    if (
+      req.method === 'POST' &&
+      ['/api/auth/login', '/api/auth/register'].includes(pathname)
+    ) {
+      authRateLimit(req, res, next);
+      return;
+    }
+    next();
+  });
   app.use('/api', rateLimit ? createApiRateLimit() : noLimit);
 
   app.use('/api/profile', (req, res, next) => {
