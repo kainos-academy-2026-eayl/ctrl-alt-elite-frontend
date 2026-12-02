@@ -363,6 +363,25 @@ the login form, JSON for the API. Counts are kept in memory, so they reset on
 restart and are per replica. Behind Azure ingress, `TRUST_PROXY=true` is needed
 so the limit applies to each visitor's IP, not the proxy's.
 
+### Request logs and correlation ids
+
+Every request gets an `x-correlation-id` (a safe incoming one is reused) and
+[requestLogger.ts](src/middleware/requestLogger.ts) logs one JSON line in the
+same shape as the backend's (`service: "frontend"`, route pattern, status,
+`durationMs`). Health checks and static files are not logged.
+[index.ts](src/index.ts) wraps `fetch` so every call to `BACKEND_ORIGIN` made
+while handling that request sends the same id, so one id finds the frontend
+and backend log lines for a request:
+
+```kusto
+ContainerAppConsoleLogs_CL
+| extend j = parse_json(Log_s)
+| where tostring(j.correlationId) == "<id>"
+| project TimeGenerated, service = tostring(j.service), msg = tostring(j.msg),
+          path = tostring(j.path), status = toint(j.status), j
+| order by TimeGenerated asc
+```
+
 ## Troubleshooting
 
 **`Cannot find module` or unexpected type errors** — you may be on the wrong Node version. Run `nvm use`, then `rm -rf node_modules && npm ci`.

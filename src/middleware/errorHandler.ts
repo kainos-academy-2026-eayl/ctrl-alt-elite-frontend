@@ -26,7 +26,10 @@ export function errorHandler(
   res: Response,
   next: NextFunction,
 ): void {
-  console.error('Unexpected error while handling a request:', error);
+  console.error(
+    `Unexpected error while handling a request (correlationId ${res.locals.correlationId}):`,
+    error,
+  );
   if (res.headersSent) {
     next(error);
     return;

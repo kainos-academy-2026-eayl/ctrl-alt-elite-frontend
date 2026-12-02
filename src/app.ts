@@ -24,6 +24,7 @@ import {
   createApiRateLimit,
   createAuthRateLimit,
 } from './middleware/rateLimit';
+import { requestLogger } from './middleware/requestLogger';
 import { requireSameOrigin } from './middleware/requireSameOrigin';
 import {
   addSiteNavigationGlobal,
@@ -94,6 +95,7 @@ export function createApp(
   }: AppOptions = {},
 ): Express {
   const app = express();
+  app.use(requestLogger);
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
