@@ -458,6 +458,9 @@ const ga: Partial<Record<string, string>> = {
   'error.404.title': 'Níor aimsíodh an leathanach',
   'error.404.message':
     "Ár leithscéal, níorbh fhéidir linn an leathanach sin a aimsiú. B'fhéidir gur bogadh nó gur baineadh é.",
+  'error.429.title': 'An iomarca iarrachtaí',
+  'error.429.message':
+    'Ár leithscéal, tháinig an iomarca iarratas ó do cheangal. Fan cúpla nóiméad agus bain triail eile as.',
   'error.503.title': 'Níl an tseirbhís ar fáil go sealadach',
   'error.503.message':
     'Ár leithscéal, níl an chuid seo den suíomh gréasáin ar fáil faoi láthair. Bain triail eile as ar ball.',

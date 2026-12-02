@@ -410,6 +410,9 @@ const fr: Partial<Record<string, string>> = {
   'error.404.title': 'Page introuvable',
   'error.404.message':
     'Désolés, nous n’avons pas trouvé cette page. Elle a peut-être été déplacée ou supprimée.',
+  'error.429.title': 'Trop de tentatives',
+  'error.429.message':
+    'Désolés, trop de requêtes ont été envoyées depuis votre connexion. Veuillez patienter quelques minutes et réessayer.',
   'error.503.title': 'Service temporairement indisponible',
   'error.503.message':
     'Désolés, cette partie du site est indisponible pour le moment. Veuillez réessayer dans quelques instants.',

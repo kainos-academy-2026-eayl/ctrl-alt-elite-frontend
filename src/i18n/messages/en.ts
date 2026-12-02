@@ -438,6 +438,9 @@ const en = {
   'error.404.title': 'Page not found',
   'error.404.message':
     'Sorry, we could not find that page. It may have been moved or removed.',
+  'error.429.title': 'Too many attempts',
+  'error.429.message':
+    'Sorry, there have been too many requests from your connection. Please wait a few minutes and try again.',
   'error.503.title': 'Service temporarily unavailable',
   'error.503.message':
     'Sorry, this part of the website is unavailable right now. Please try again in a little while.',

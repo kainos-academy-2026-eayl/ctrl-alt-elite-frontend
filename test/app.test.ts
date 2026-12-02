@@ -390,7 +390,10 @@ describe('frontend routes', () => {
 
   beforeAll(async () => {
     frontend = createServer(
-      createApp(BACKEND_ORIGIN, { jwtSecret: TEST_JWT_SECRET }),
+      createApp(BACKEND_ORIGIN, {
+        jwtSecret: TEST_JWT_SECRET,
+        rateLimit: false,
+      }),
     );
     base = await listen(frontend);
   });

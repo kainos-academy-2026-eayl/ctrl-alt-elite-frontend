@@ -5,7 +5,7 @@ import {
 import './i18n/server';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import nunjucks from 'nunjucks';
 import { AccountController } from './controllers/account-controller';
 import { AdminController } from './controllers/admin-controller';
@@ -20,6 +20,10 @@ import { StatusController } from './controllers/status-controller';
 import { SupportController } from './controllers/support-controller';
 import { addI18nGlobals } from './i18n/templates';
 import { errorHandler, renderErrorPage } from './middleware/errorHandler';
+import {
+  createApiRateLimit,
+  createAuthRateLimit,
+} from './middleware/rateLimit';
 import { requireSameOrigin } from './middleware/requireSameOrigin';
 import {
   addSiteNavigationGlobal,
@@ -75,11 +79,19 @@ async function readAppVersion(): Promise<string> {
 export interface AppOptions {
   jwtSecret?: string;
   trustProxy?: boolean;
+  /** Per-IP request limits. Only switch off in tests that share one app. */
+  rateLimit?: boolean;
 }
+
+const noLimit: RequestHandler = (_req, _res, next) => next();
 
 export function createApp(
   backendOrigin: string,
-  { jwtSecret = process.env.JWT_SECRET, trustProxy = false }: AppOptions = {},
+  {
+    jwtSecret = process.env.JWT_SECRET,
+    trustProxy = false,
+    rateLimit = true,
+  }: AppOptions = {},
 ): Express {
   const app = express();
   if (trustProxy) {
@@ -143,6 +155,12 @@ export function createApp(
     readAppVersion,
   );
 
+  // One shared counter, so the login page and the API cannot be combined to
+  // get extra password guesses.
+  const authRateLimit = rateLimit ? createAuthRateLimit() : noLimit;
+  app.use('/api', authRateLimit);
+  app.use('/api', rateLimit ? createApiRateLimit() : noLimit);
+
   app.use('/api/profile', (req, res, next) => {
     if (req.method === 'GET' || req.method === 'HEAD') {
       res.setHeader('Cache-Control', 'no-store');
@@ -198,6 +216,7 @@ export function createApp(
   app.get('/login', loginController.show);
   app.post(
     '/login',
+    authRateLimit,
     requireSameOrigin,
     express.urlencoded({ extended: false, limit: '16kb' }),
     loginController.submit,

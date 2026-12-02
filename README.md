@@ -354,6 +354,15 @@ Environment variables are loaded from `.env` by [dotenv](https://github.com/motd
 
 The server binds to `0.0.0.0` so it is reachable from outside a container. Add new variables to both your `.env` and [.env.example](.env.example).
 
+### Rate limiting
+
+Each visitor IP may make 10 login or registration attempts per 15 minutes
+(`POST /login`, `/api/auth/login` and `/api/auth/register` share one count) and
+100 `/api` requests per minute. Extra requests get HTTP 429: an error page for
+the login form, JSON for the API. Counts are kept in memory, so they reset on
+restart and are per replica. Behind Azure ingress, `TRUST_PROXY=true` is needed
+so the limit applies to each visitor's IP, not the proxy's.
+
 ## Troubleshooting
 
 **`Cannot find module` or unexpected type errors** — you may be on the wrong Node version. Run `nvm use`, then `rm -rf node_modules && npm ci`.
