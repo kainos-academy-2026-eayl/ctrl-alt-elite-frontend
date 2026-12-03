@@ -11,8 +11,16 @@
 {% block content %}
 <section class="page-width checkout" aria-labelledby="confirmation-heading">
   <div class="checkout-confirmation-banner">
+    {% if paymentState == "pending" %}
+    <h1 id="confirmation-heading">{{ t('confirmation.pendingHeading') }}</h1>
+    <p>{{ t('confirmation.pending') }}</p>
+    {% elif paymentState == "cancelled" %}
+    <h1 id="confirmation-heading">{{ t('confirmation.cancelledHeading') }}</h1>
+    <p>{{ t('confirmation.cancelled') }}</p>
+    {% else %}
     <h1 id="confirmation-heading">{{ t('confirmation.heading') }}</h1>
     <p>{% if firstName %}{{ t('confirmation.thanksName', { name: firstName }) }}{% else %}{{ t('confirmation.thanks') }}{% endif %}</p>
+    {% endif %}
     <p>{{ t('confirmation.orderNumber') }}<br /><strong class="checkout-order-number">{{ orderNumber }}</strong></p>
   </div>
 
@@ -44,8 +52,14 @@
     <dl class="checkout-summary-list checkout-payment">
       <div><dt>{{ t('checkout.items') }}</dt><dd>{{ itemsTotal }}</dd></div>
       <div><dt>{{ t('checkout.deliveryLabel') }}</dt><dd>{{ deliveryPrice }}</dd></div>
+      {% if paymentState != "paid" %}
+      <div class="checkout-payment-total"><dt>{{ t('checkout.orderTotal') }}</dt><dd>{{ total }}</dd></div>
+      {% elif paidByCard %}
+      <div class="checkout-payment-total"><dt>{{ t('confirmation.paidByCard') }}</dt><dd>{{ total }}</dd></div>
+      {% else %}
       <div class="checkout-payment-total"><dt>{{ t('confirmation.paidFromCredit') }}</dt><dd>{{ total }}</dd></div>
       <div><dt>{{ t('confirmation.remainingCredit') }}</dt><dd>{{ creditBalance }}</dd></div>
+      {% endif %}
     </dl>
   </section>
 

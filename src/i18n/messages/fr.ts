@@ -250,6 +250,18 @@ const fr: Partial<Record<string, string>> = {
   'checkout.chargedInPounds':
     'Les montants ci-dessous sont en livres sterling (£), la devise dans laquelle vous êtes débité.',
   'checkout.creditBalance': 'Solde de crédit',
+  'checkout.paymentMethod': 'Comment souhaitez-vous payer ?',
+  'checkout.payByCredit': 'Solde de crédit',
+  'checkout.payByCreditHint':
+    'Vous disposez de {balance}. Solde après cette commande : {after}.',
+  'checkout.payByCreditTooLow':
+    'Vous disposez de {balance}, ce qui ne suffit pas pour cette commande.',
+  'checkout.payByCard': 'Carte de débit ou de crédit',
+  'checkout.payByCardHint':
+    'Vous paierez sur une page Stripe sécurisée, puis reviendrez ici.',
+  'checkout.error.paymentMethod': 'Choisissez votre mode de paiement',
+  'checkout.paymentNotCompleted':
+    "Votre paiement par carte n'a pas abouti : aucun montant n'a été débité. Votre panier a été conservé.",
   'checkout.items': 'Articles',
   'checkout.orderTotal': 'Total de la commande',
   'checkout.balanceAfter': 'Solde après cette commande',
@@ -303,6 +315,13 @@ const fr: Partial<Record<string, string>> = {
   'confirmation.yourOrder': 'Votre commande',
   'confirmation.caption': 'Articles de votre commande',
   'confirmation.paidFromCredit': 'Réglé avec votre crédit',
+  'confirmation.paidByCard': 'Réglé par carte',
+  'confirmation.pendingHeading': 'Commande reçue',
+  'confirmation.pending':
+    "Nous attendons la confirmation de votre paiement par carte. Cela ne prend généralement qu'un instant.",
+  'confirmation.cancelledHeading': 'Paiement non abouti',
+  'confirmation.cancelled':
+    "Cette commande a été annulée car le paiement par carte n'a pas abouti. Aucun montant n'a été débité.",
   'confirmation.remainingCredit': 'Solde de crédit restant',
   'confirmation.deliveryDetails': 'Informations de livraison',
   'confirmation.continue': 'Continuer mes achats',

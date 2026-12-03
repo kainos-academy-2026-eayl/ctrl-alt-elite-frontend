@@ -13,6 +13,7 @@ import { escapeHtml, renderPagination } from './customerViews';
 
 // Colour is never the only signal: every badge also has an icon and a label.
 const STATUS_BADGES: Readonly<Record<string, { icon: string; css: string }>> = {
+  AWAITING_PAYMENT: { icon: '\u2026', css: 'is-low-stock' },
   PENDING: { icon: '\u25CB', css: 'is-low-stock' },
   PROCESSING: { icon: '\u25D0', css: 'is-low-stock' },
   SHIPPED: { icon: '\u2192', css: '' },

@@ -282,6 +282,18 @@ const ga: Partial<Record<string, string>> = {
   'checkout.chargedInPounds':
     'Tá na méideanna thíos i bpuint (£), an t-airgeadra a ghearrtar ort.',
   'checkout.creditBalance': 'Iarmhéid creidmheasa',
+  'checkout.paymentMethod': 'Conas ba mhaith leat íoc?',
+  'checkout.payByCredit': 'Iarmhéid creidmheasa',
+  'checkout.payByCreditHint':
+    'Tá {balance} agat. Iarmhéid tar éis an ordaithe seo: {after}.',
+  'checkout.payByCreditTooLow':
+    'Tá {balance} agat, agus ní leor é sin don ordú seo.',
+  'checkout.payByCard': 'Cárta dochair nó creidmheasa',
+  'checkout.payByCardHint':
+    'Íocfaidh tú ar leathanach slán Stripe, agus ansin fillfidh tú anseo.',
+  'checkout.error.paymentMethod': 'Roghnaigh conas ba mhaith leat íoc',
+  'checkout.paymentNotCompleted':
+    "Níor críochnaíodh d'íocaíocht chárta, mar sin níor gearradh aon airgead ort. Coinníodh do chiseán.",
   'checkout.items': 'Earraí',
   'checkout.orderTotal': 'Iomlán an ordaithe',
   'checkout.balanceAfter': 'Iarmhéid tar éis an ordaithe seo',
@@ -340,6 +352,13 @@ const ga: Partial<Record<string, string>> = {
   'confirmation.yourOrder': "D'ordú",
   'confirmation.caption': "Earraí i d'ordú",
   'confirmation.paidFromCredit': 'Íoctha as creidmheas',
+  'confirmation.paidByCard': 'Íoctha le cárta',
+  'confirmation.pendingHeading': 'Ordú faighte',
+  'confirmation.pending':
+    "Táimid ag fanacht go ndeimhneofar d'íocaíocht chárta. De ghnáth ní thógann sé seo ach nóiméad.",
+  'confirmation.cancelledHeading': 'Íocaíocht gan chríochnú',
+  'confirmation.cancelled':
+    'Cealaíodh an t-ordú seo mar nár críochnaíodh an íocaíocht chárta. Níor gearradh aon airgead ort.',
   'confirmation.remainingCredit': 'Iarmhéid creidmheasa atá fágtha',
   'confirmation.deliveryDetails': 'Sonraí seachadta',
   'confirmation.continue': 'Lean ort ag siopadóireacht',

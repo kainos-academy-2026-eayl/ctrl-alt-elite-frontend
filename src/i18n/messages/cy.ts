@@ -268,6 +268,18 @@ const cy: Partial<Record<string, string>> = {
   'checkout.chargedInPounds':
     "Mae'r symiau isod mewn punnoedd (£), sef yr arian cyfred y codir tâl arnoch ynddo.",
   'checkout.creditBalance': 'Balans credyd',
+  'checkout.paymentMethod': 'Sut hoffech chi dalu?',
+  'checkout.payByCredit': 'Balans credyd',
+  'checkout.payByCreditHint':
+    'Mae gennych {balance}. Balans ar ôl yr archeb hon: {after}.',
+  'checkout.payByCreditTooLow':
+    "Mae gennych {balance}, sydd ddim yn ddigon i'r archeb hon.",
+  'checkout.payByCard': 'Cerdyn debyd neu gredyd',
+  'checkout.payByCardHint':
+    "Byddwch yn talu ar dudalen ddiogel Stripe, ac yna'n dod yn ôl yma.",
+  'checkout.error.paymentMethod': 'Dewiswch sut hoffech chi dalu',
+  'checkout.paymentNotCompleted':
+    "Ni chafodd eich taliad cerdyn ei gwblhau, felly does dim tâl wedi'i godi. Mae eich basged wedi'i chadw.",
   'checkout.items': 'Eitemau',
   'checkout.orderTotal': 'Cyfanswm yr archeb',
   'checkout.balanceAfter': 'Balans ar ôl yr archeb hon',
@@ -319,6 +331,13 @@ const cy: Partial<Record<string, string>> = {
   'confirmation.yourOrder': 'Eich archeb',
   'confirmation.caption': 'Eitemau yn eich archeb',
   'confirmation.paidFromCredit': "Wedi'i dalu o'r credyd",
+  'confirmation.paidByCard': "Wedi'i dalu â cherdyn",
+  'confirmation.pendingHeading': 'Archeb wedi dod i law',
+  'confirmation.pending':
+    "Rydym yn aros i'ch taliad cerdyn gael ei gadarnhau. Fel arfer, dim ond eiliad mae hyn yn ei gymryd.",
+  'confirmation.cancelledHeading': 'Taliad heb ei gwblhau',
+  'confirmation.cancelled':
+    "Cafodd yr archeb hon ei chanslo am na chafodd y taliad cerdyn ei gwblhau. Does dim tâl wedi'i godi.",
   'confirmation.remainingCredit': "Balans credyd sy'n weddill",
   'confirmation.deliveryDetails': 'Manylion dosbarthu',
   'confirmation.continue': 'Parhau i siopa',

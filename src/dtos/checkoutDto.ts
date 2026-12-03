@@ -1,8 +1,18 @@
 /*
  * Shapes of the backend checkout API (GET /api/account, GET
- * /api/delivery-options, POST /api/orders and GET /api/orders/:id). All money
- * is whole pence. Responses are checked before they are shown.
+ * /api/delivery-options, GET /api/payment-methods, POST /api/orders, GET
+ * /api/orders/:id and its card payment refresh and cancel). All money is
+ * whole pence. Responses are checked before they are shown.
  */
+
+export const PAYMENT_METHODS = ['credit', 'card'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** A card order's status until Stripe confirms the payment. */
+export const AWAITING_PAYMENT = 'AWAITING_PAYMENT';
+
+// Only Stripe's hosted Checkout page may be the target of a redirect.
+const STRIPE_CHECKOUT_HOST = 'checkout.stripe.com';
 
 export interface AccountDto {
   firstName: string;
@@ -34,6 +44,8 @@ export interface PlaceOrderRequestDto {
     postcode: string;
   };
   deliveryOption: string;
+  /** Left out for credit, which older backends assume. */
+  paymentMethod?: 'card';
 }
 
 export interface OrderItemDto {
@@ -52,6 +64,8 @@ export interface OrderDto {
   itemsTotalPence: number;
   deliveryPricePence: number;
   totalPence: number;
+  /** Missing from backends that only take credit. */
+  paymentMethod?: PaymentMethod;
   delivery: { id: string; name: string; description: string } | null;
   customer: {
     firstName: string;
@@ -70,6 +84,8 @@ export interface OrderDto {
 export interface OrderResultDto {
   order: OrderDto;
   creditBalancePence: number;
+  /** For a new card order: the Stripe Checkout page to pay on. */
+  checkoutUrl?: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -145,6 +161,12 @@ function isOrderDto(value: unknown): value is OrderDto {
   ) {
     return false;
   }
+  if (
+    value.paymentMethod !== undefined &&
+    !isPaymentMethod(value.paymentMethod)
+  ) {
+    return false;
+  }
   const items = value.items as OrderItemDto[];
   const itemsTotal = items.reduce((sum, item) => sum + item.lineTotalPence, 0);
   return (
@@ -153,10 +175,35 @@ function isOrderDto(value: unknown): value is OrderDto {
   );
 }
 
+export function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return (PAYMENT_METHODS as readonly unknown[]).includes(value);
+}
+
+export function isPaymentMethodsResponse(
+  value: unknown,
+): value is { paymentMethods: PaymentMethod[] } {
+  return (
+    isObject(value) &&
+    Array.isArray(value.paymentMethods) &&
+    value.paymentMethods.every(isPaymentMethod)
+  );
+}
+
+export function isStripeCheckoutUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.host === STRIPE_CHECKOUT_HOST;
+  } catch {
+    return false;
+  }
+}
+
 export function isOrderResultDto(value: unknown): value is OrderResultDto {
   return (
     isObject(value) &&
     isOrderDto(value.order) &&
-    isPence(value.creditBalancePence)
+    isPence(value.creditBalancePence) &&
+    (value.checkoutUrl === undefined || isStripeCheckoutUrl(value.checkoutUrl))
   );
 }

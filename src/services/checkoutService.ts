@@ -4,7 +4,9 @@ import {
   isAccountResponse,
   isDeliveryOptionsResponse,
   isOrderResultDto,
+  isPaymentMethodsResponse,
   type OrderResultDto,
+  type PaymentMethod,
   type PlaceOrderRequestDto,
 } from '../dtos/checkoutDto';
 import { t } from '../i18n/runtime';
@@ -67,6 +69,15 @@ export class CheckoutService {
     return body.deliveryOptions;
   }
 
+  /** Credit is always offered; card only when the backend has Stripe set up. */
+  async getPaymentMethods(): Promise<PaymentMethod[]> {
+    const body = await this.request('/api/payment-methods', 'GET', null);
+    if (!isPaymentMethodsResponse(body)) {
+      throw new CheckoutServiceError(502, SERVER_ERROR_MESSAGE());
+    }
+    return body.paymentMethods;
+  }
+
   async placeOrder(
     token: string,
     order: PlaceOrderRequestDto,
@@ -78,6 +89,27 @@ export class CheckoutService {
     return this.requestOrder(
       `/api/orders/${encodeURIComponent(orderId)}`,
       'GET',
+      token,
+    );
+  }
+
+  /** Asks the backend to check an unpaid card order with Stripe. */
+  async refreshPayment(
+    token: string,
+    orderId: string,
+  ): Promise<OrderResultDto> {
+    return this.requestOrder(
+      `/api/orders/${encodeURIComponent(orderId)}/payment/refresh`,
+      'POST',
+      token,
+    );
+  }
+
+  /** Cancels an unpaid card order, releasing its stock. */
+  async cancelPayment(token: string, orderId: string): Promise<OrderResultDto> {
+    return this.requestOrder(
+      `/api/orders/${encodeURIComponent(orderId)}/payment/cancel`,
+      'POST',
       token,
     );
   }

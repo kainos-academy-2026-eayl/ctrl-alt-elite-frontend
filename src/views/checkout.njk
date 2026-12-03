@@ -151,25 +151,40 @@
         {% endif %}
       </section>
 
-      {# Step 3: payment from the account's credit balance #}
+      {# Step 3: payment from the credit balance, or by card through Stripe #}
       <section class="checkout-panel{% if step != 'payment' %} checkout-panel-upcoming{% endif %}" aria-labelledby="payment-heading">
         <h2 id="payment-heading" class="checkout-step-heading"><span class="checkout-step-number" aria-hidden="true">3</span> {{ t('checkout.step.payment') }}</h2>
         {% if step == "payment" %}
-        <p>{{ t('checkout.paidFromCredit') }}</p>
+        {% if not payment.cardAvailable %}<p>{{ t('checkout.paidFromCredit') }}</p>{% endif %}
         {% if prefs().isConverted %}<p class="checkout-hint">{{ t('checkout.chargedInPounds') }}</p>{% endif %}
         <dl class="checkout-summary-list checkout-payment">
-          <div><dt>{{ t('checkout.creditBalance') }}</dt><dd>{{ payment.creditBalance }}</dd></div>
+          {% if not payment.cardAvailable %}<div><dt>{{ t('checkout.creditBalance') }}</dt><dd>{{ payment.creditBalance }}</dd></div>{% endif %}
           <div><dt>{{ t('checkout.items') }}</dt><dd>{{ payment.itemsTotal }}</dd></div>
           <div><dt>{{ t('checkout.deliveryLabel') }}</dt><dd>{{ payment.deliveryPrice }}</dd></div>
           <div class="checkout-payment-total"><dt>{{ t('checkout.orderTotal') }}</dt><dd>{{ payment.total }}</dd></div>
-          <div><dt>{{ t('checkout.balanceAfter') }}</dt><dd>{{ payment.balanceAfter }}</dd></div>
+          {% if not payment.cardAvailable %}<div><dt>{{ t('checkout.balanceAfter') }}</dt><dd>{{ payment.balanceAfter }}</dd></div>{% endif %}
         </dl>
-        {% if not payment.canAfford %}
+        {% if payment.cardAvailable %}
+        <div class="checkout-field{% if fieldErrors.paymentMethod %} checkout-field-error{% endif %}">
+          <fieldset class="checkout-fieldset" id="paymentMethod"{% if fieldErrors.paymentMethod %} aria-describedby="paymentMethod-error"{% endif %}>
+            <legend class="checkout-label">{{ t('checkout.paymentMethod') }}</legend>
+            {% if fieldErrors.paymentMethod %}<p class="checkout-error-message" id="paymentMethod-error"><span class="basket-visually-hidden">{{ t('checkout.error') }}</span> {{ fieldErrors.paymentMethod }}</p>{% endif %}
+            <div class="checkout-radio">
+              <input id="payment-credit" type="radio" name="paymentMethod" value="credit"{% if payment.method == "credit" %} checked{% endif %}{% if not payment.canAfford %} disabled{% endif %} />
+              <label for="payment-credit"><strong>{{ t('checkout.payByCredit') }}</strong> <span class="checkout-option-hint">{% if payment.canAfford %}{{ t('checkout.payByCreditHint', { balance: payment.creditBalance, after: payment.balanceAfter }) }}{% else %}{{ t('checkout.payByCreditTooLow', { balance: payment.creditBalance }) }}{% endif %}</span></label>
+            </div>
+            <div class="checkout-radio">
+              <input id="payment-card" type="radio" name="paymentMethod" value="card"{% if payment.method == "card" %} checked{% endif %} />
+              <label for="payment-card"><strong>{{ t('checkout.payByCard') }}</strong> <span class="checkout-option-hint">{{ t('checkout.payByCardHint') }}</span></label>
+            </div>
+          </fieldset>
+        </div>
+        {% elif not payment.canAfford %}
         <p class="basket-alert" role="alert">{{ t('checkout.cannotAfford') }}</p>
         {% endif %}
         {% if not orderOutcomeUnknown %}
         <input type="hidden" name="confirmedTotalPence" value="{{ payment.totalPence }}" />
-        <button class="basket-button checkout-submit" type="submit" name="action" value="place-order"{% if not payment.canAfford %} disabled{% endif %}>{{ t('checkout.submit') }}</button>
+        <button class="basket-button checkout-submit" type="submit" name="action" value="place-order"{% if not payment.canSubmit %} disabled{% endif %}>{{ t('checkout.submit') }}</button>
         {% endif %}
         {% endif %}
       </section>

@@ -9,6 +9,9 @@ export function createCheckoutRouter(controller: CheckoutController): Router {
   router.get('/', controller.show);
   router.post('/', requireSameOrigin, parseForm, controller.submit);
   router.get('/confirmation/:orderId', controller.showConfirmation);
+  // Stripe Checkout sends the customer back to one of these.
+  router.get('/payment/complete', controller.showPaymentComplete);
+  router.get('/payment/cancelled', controller.showPaymentCancelled);
 
   return router;
 }
