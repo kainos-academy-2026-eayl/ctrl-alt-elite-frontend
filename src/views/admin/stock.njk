@@ -11,12 +11,12 @@
 
 <div class="stock-summary" data-stock-summary></div>
 
-<form class="customer-toolbar" action="/admin/stock" method="get" role="search" data-stock-filters>
-  <div class="customer-field customer-field-search">
+<form class="admin-toolbar" action="/admin/stock" method="get" role="search" data-stock-filters>
+  <div class="admin-filter admin-filter-search">
     <label for="stock-search">Search by name</label>
     <input id="stock-search" name="q" type="search" maxlength="200" autocomplete="off" />
   </div>
-  <div class="customer-field">
+  <div class="admin-filter">
     <label for="stock-status">Status</label>
     <select id="stock-status" name="status">
       <option value="">All statuses</option>
@@ -25,7 +25,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="customer-field stock-toggle">
+  <div class="admin-filter stock-toggle">
     <label for="stock-low-only">
       <input id="stock-low-only" name="low" type="checkbox" value="1" />
       Low stock only

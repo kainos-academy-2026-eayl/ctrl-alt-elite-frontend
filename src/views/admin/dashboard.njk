@@ -7,47 +7,59 @@
 {% block content %}
 <header class="admin-page-header">
   <h1>Welcome{% if firstName %}, {{ firstName }}{% endif %}</h1>
-  <p class="admin-subtitle">Overview of your store. Product, order and customer figures are loaded live; other figures are placeholders until they are connected.</p>
+  <p class="admin-subtitle">Here&rsquo;s how the store is doing today.</p>
 </header>
 
 <section aria-labelledby="summary-heading">
   <h2 id="summary-heading" class="visually-hidden">Summary</h2>
-  <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 min-[481px]:grid-cols-2 min-[1101px]:grid-cols-4">
+  <ul class="admin-rise-group m-0 grid list-none grid-cols-2 gap-3 p-0 min-[769px]:gap-4 min-[1101px]:grid-cols-4">
     {% for card in summaryCards %}
-    <li class="admin-card admin-summary-card shadow-sm"{% if card.label == "Customers" %} data-widget="customerCount"{% endif %}>
-      <span class="admin-summary-label">{{ card.label }}</span>
-      <span class="admin-summary-value" data-summary-card="{{ card.label }}">{{ card.value }}</span>
+    <li class="flex"{% if card.label == "Customers" %} data-widget="customerCount"{% endif %}>
+      <a class="admin-card admin-summary-card admin-stat w-full" href="{{ card.href }}" data-stat="{{ card.label }}">
+        <span class="admin-stat-top">
+          <span class="admin-summary-label">{{ card.label }}</span>
+          <span class="admin-stat-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-{{ card.icon }}"/></svg></span>
+        </span>
+        <span class="admin-summary-value" data-summary-card="{{ card.label }}"><span class="admin-skeleton admin-skeleton-value" aria-hidden="true"></span><span class="visually-hidden">Loading</span></span>
+        <span class="admin-stat-hint" data-summary-hint="{{ card.label }}">{{ card.hint }}</span>
+      </a>
     </li>
     {% endfor %}
   </ul>
 </section>
 
-<div class="mt-6 grid items-start gap-4 min-[769px]:grid-cols-2">
-  <section class="admin-card shadow-sm" aria-labelledby="quick-actions-heading">
-    <h2 id="quick-actions-heading">Quick Actions</h2>
-    <ul class="admin-action-list">
-      {% for action in quickActions %}
-      <li><a class="admin-action" href="{{ action.href }}">{{ action.label }}</a></li>
-      {% endfor %}
-    </ul>
-  </section>
+<section class="admin-card mt-4 min-[769px]:mt-6" aria-labelledby="quick-actions-heading">
+  <h2 id="quick-actions-heading">Quick Actions</h2>
+  <ul class="admin-action-list grid grid-cols-1 min-[481px]:grid-cols-2 min-[1101px]:grid-cols-4">
+    {% for action in quickActions %}
+    <li class="flex">
+      <a class="admin-action w-full{% if action.primary %} is-primary{% endif %}" href="{{ action.href }}">
+        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-{{ action.icon }}"/></svg>
+        <span>{{ action.label }}</span>
+        <svg class="admin-icon admin-action-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-arrow"/></svg>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 
-  <section class="admin-card shadow-sm" aria-labelledby="notifications-heading" data-widget="notifications">
-    <h2 id="notifications-heading">Notifications</h2>
-    <div data-dashboard-notifications>
-      <p class="admin-empty">No active notifications</p>
+<div class="admin-rise-group mt-4 grid items-stretch gap-4 min-[769px]:mt-6 min-[769px]:grid-cols-2 min-[1101px]:grid-cols-3">
+  <section class="admin-card admin-widget" aria-labelledby="notifications-heading" data-widget="notifications">
+    <h2 id="notifications-heading" class="admin-widget-title"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-bell"/></svg>Notifications</h2>
+    <div data-dashboard-notifications aria-live="polite">
+      {% include "admin/_feedSkeleton.njk" %}
     </div>
   </section>
 
-  <section class="admin-card shadow-sm" aria-labelledby="activity-heading" data-widget="recentActivity">
-    <h2 id="activity-heading">Recent Activity</h2>
+  <section class="admin-card admin-widget" aria-labelledby="activity-heading" data-widget="recentActivity">
+    <h2 id="activity-heading" class="admin-widget-title"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clock"/></svg>Recent Activity</h2>
     <div data-dashboard-activity>
-      <p class="admin-empty">No recent activity available</p>
+      {% include "admin/_feedSkeleton.njk" %}
     </div>
   </section>
 
-  <section class="admin-card shadow-sm" aria-labelledby="status-heading" data-widget="systemStatus">
-    <h2 id="status-heading">System Status</h2>
+  <section class="admin-card admin-widget" aria-labelledby="status-heading" data-widget="systemStatus">
+    <h2 id="status-heading" class="admin-widget-title"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-pulse"/></svg>System Status</h2>
     <ul class="admin-status-list" data-dashboard-status>
       {% for service in systemStatus %}
       <li>

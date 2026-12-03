@@ -1,7 +1,7 @@
 {#
   Top of every customer page: a "Skip to main content" link (the first thing
   the Tab key reaches) and the floating accessibility button. The button opens
-  a panel for language, currency and the button's own position. It is a
+  a panel for language, currency, colour theme and the button's own position. It is a
   normal <details> and form, so it works without JavaScript;
   client/a11yMenu.ts adds dragging and closing with Escape.
 #}
@@ -41,6 +41,14 @@
         <select id="a11y-position" name="position" data-a11y-position>
           {% for option in p.positions %}
           <option value="{{ option.value }}"{% if option.isSelected %} selected{% endif %}>{{ t('preferences.position.' + option.value) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="a11y-field">
+        <label for="a11y-theme">{{ t('preferences.theme') }}</label>
+        <select id="a11y-theme" name="theme" data-theme-select>
+          {% for option in p.themes %}
+          <option value="{{ option.value }}"{% if option.isSelected %} selected{% endif %}>{{ t('preferences.theme.' + option.value) }}</option>
           {% endfor %}
         </select>
       </div>

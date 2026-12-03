@@ -170,8 +170,8 @@
 .support-field select,
 .support-field textarea,
 .profile-editor input,
-.customer-field input,
-.customer-field select,
+.admin-filter input,
+.admin-filter select,
 .admin-field input,
 .admin-field select,
 .admin-field textarea,
@@ -194,8 +194,8 @@
 .support-field select:focus-visible,
 .support-field textarea:focus-visible,
 .profile-editor input:focus-visible,
-.customer-field input:focus-visible,
-.customer-field select:focus-visible,
+.admin-filter input:focus-visible,
+.admin-filter select:focus-visible,
 .admin-field input:focus-visible,
 .admin-field select:focus-visible,
 .admin-field textarea:focus-visible,
@@ -212,7 +212,7 @@
 .checkout-label,
 .profile-editor label,
 .admin-field label,
-.customer-field label {
+.admin-filter label {
   color: var(--cae-ink);
   font-weight: 700;
 }

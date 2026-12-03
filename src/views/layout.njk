@@ -1,17 +1,23 @@
 <!doctype html>
-<html lang="{{ prefs().locale }}">
+{% set pagePrefs = prefs() %}
+{# "system" leaves the attribute off so theme.css follows the device setting. #}
+<html lang="{{ pagePrefs.locale }}"{% if pagePrefs.theme != 'system' %} data-theme="{{ pagePrefs.theme }}"{% endif %}>
 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="{{ 'light dark' if pagePrefs.theme == 'system' else pagePrefs.theme }}" />
   <meta name="description" content="{% block description %}{{ t('site.name') }}{% endblock %}" />
+  <link rel="preload" href="/assets/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/tokens.css" />
   <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="stylesheet" href="/assets/theme.css" />
   <link rel="stylesheet" href="/assets/components.css" />
   <link rel="stylesheet" href="/assets/a11y.css" />
   <link rel="stylesheet" href="/assets/basket.css" />
   <link rel="stylesheet" href="/assets/search.css" />
   <link rel="stylesheet" href="/assets/nav.css" />
+  <link rel="stylesheet" href="/assets/motion.css" />
   {% block styles %}{% endblock %}
   <title>{% block title %}{{ t('site.name') }}{% endblock %}</title>
 </head>

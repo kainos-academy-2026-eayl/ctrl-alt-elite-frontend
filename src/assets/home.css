@@ -12,7 +12,7 @@
 /* Hero: copy on the left, two product images on the right. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
   gap: clamp(2rem, 5vw, 4rem);
   padding-block: clamp(2.5rem, 6vw, 4.5rem);
@@ -21,13 +21,28 @@
 
 .hero-copy {
   padding-bottom: 0.5rem;
+  /* Lets the headline size itself to this column (cqi units below). */
+  container-type: inline-size;
 }
 
+/* Sized to the column so it grows on wide screens, but never so big that the
+   longest unbreakable word (--longest-run letters, from homepage.page.ts)
+   overflows: capitals average under 0.72em wide. This keeps long translated
+   words such as "Allgofnodwch." and "Déconnectez-" whole. */
 .hero h1 {
-  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  font-size: clamp(
+    2rem,
+    min(16cqi, 100cqi / (var(--longest-run, 8) * 0.72)),
+    9rem
+  );
   letter-spacing: -0.035em;
-  line-height: 0.95;
+  line-height: 0.92;
   text-transform: uppercase;
+}
+
+/* Last resort for any future translation with an even longer word. */
+.hero-word {
+  overflow-wrap: anywhere;
 }
 
 .hero-intro {
@@ -101,9 +116,17 @@
   gap: 2rem 1rem;
 }
 
+/* Clips the image so its hover zoom (motion.css) stays inside the frame. */
 .product-image-link {
   display: block;
   width: 100%;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+}
+
+.product-image-link .product-image {
+  display: block;
+  margin-bottom: 0;
 }
 
 .product-card .product-name {

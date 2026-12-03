@@ -1,0 +1,157 @@
+/*
+ * Storefront colour themes. Light is the default palette in tokens.css; dark
+ * replaces the tokens below:
+ *   - data-theme="dark": the customer chose dark (cookie, see
+ *     i18n/preferences.ts and client/script.ts);
+ *   - no data-theme ("Match device") on a device set to dark.
+ * The two dark rule sets must stay identical. (light-dark() would avoid the
+ * repetition, but browsers do not recompute it inside custom properties when
+ * the theme changes while the page is open.) Linked from the customer layout
+ * only; the admin portal keeps its own dark mode.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* A raised key's edge: darker than the key in both themes. */
+  --cae-key-edge: #000000;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cae-accent: #86c99f;
+  --cae-accent-hover: #a6dbb9;
+  --cae-accent-strong: #5c9e76;
+  --cae-accent-soft: #1d3326;
+  --cae-accent-tint: #16241b;
+  --cae-accent-line: #3f6b50;
+  --cae-accent-line-soft: #2b4535;
+  --cae-on-accent: #0b140e;
+  --cae-focus: #86c99f;
+  --cae-ink: #f1f4f1;
+  --cae-text: #dde3de;
+  --cae-muted: #a2aca4;
+  --cae-line: #2c3630;
+  --cae-line-strong: #8f9b92;
+  --cae-bg: #0e1310;
+  --cae-surface: #171d19;
+  --cae-surface-muted: #202a23;
+  --cae-danger: #f2938a;
+  --cae-danger-strong: #f7b4ad;
+  --cae-danger-soft: #331512;
+  --cae-danger-line: #7a3129;
+  --cae-key-edge: #8d978f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --cae-accent: #86c99f;
+    --cae-accent-hover: #a6dbb9;
+    --cae-accent-strong: #5c9e76;
+    --cae-accent-soft: #1d3326;
+    --cae-accent-tint: #16241b;
+    --cae-accent-line: #3f6b50;
+    --cae-accent-line-soft: #2b4535;
+    --cae-on-accent: #0b140e;
+    --cae-focus: #86c99f;
+    --cae-ink: #f1f4f1;
+    --cae-text: #dde3de;
+    --cae-muted: #a2aca4;
+    --cae-line: #2c3630;
+    --cae-line-strong: #8f9b92;
+    --cae-bg: #0e1310;
+    --cae-surface: #171d19;
+    --cae-surface-muted: #202a23;
+    --cae-danger: #f2938a;
+    --cae-danger-strong: #f7b4ad;
+    --cae-danger-soft: #331512;
+    --cae-danger-line: #7a3129;
+    --cae-key-edge: #8d978f;
+  }
+}
+
+/* Header dark mode button: the moon shows in light mode, the sun in dark. */
+.theme-toggle-form {
+  display: contents;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--cae-ink);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--cae-accent);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--cae-focus);
+  outline-offset: 2px;
+}
+
+.theme-icon-sun,
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon-sun {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-icon-moon {
+    display: none;
+  }
+
+  :root:not([data-theme]) .theme-icon-sun {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-icon {
+    transition: transform 0.4s var(--cae-ease-out, ease-out);
+  }
+
+  .theme-toggle:hover .theme-icon {
+    transform: rotate(-20deg) scale(1.1);
+  }
+}
+
+/* The Elite key's edge uses accent-hover, which is lighter than the key in
+   dark mode; use the darker accent instead so it still looks raised. */
+.brand-keys span:last-child {
+  border-color: var(--cae-accent-strong);
+  box-shadow: 0 3px 0 var(--cae-accent-strong);
+}
+
+.brand:hover .brand-keys span:last-child,
+.brand:active .brand-keys span:last-child {
+  box-shadow: 0 1px 0 var(--cae-accent-strong);
+}
+
+/* Product illustrations are drawn on light backgrounds; tone them down a
+   little so they do not glare on a dark page. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme])
+    :is(.product-image, .hero-image, .conveyor-image, .product-detail-image) {
+    filter: brightness(0.92);
+  }
+}
+
+:root[data-theme="dark"]
+  :is(.product-image, .hero-image, .conveyor-image, .product-detail-image) {
+  filter: brightness(0.92);
+}

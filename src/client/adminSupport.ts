@@ -11,6 +11,7 @@ import {
   renderTicketCount,
 } from '../util/adminSupportViews';
 import { UnauthorisedError } from '../util/supportTickets';
+import { attachLiveFilter } from './liveFilter';
 
 function getElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -26,21 +27,28 @@ const searchInput = getElement<HTMLInputElement>('#ticket-search');
 const statusSelect = getElement<HTMLSelectElement>('#ticket-status-filter');
 const categorySelect = getElement<HTMLSelectElement>('#ticket-category-filter');
 
-const query = readTicketQuery(new URLSearchParams(window.location.search));
+let query = readTicketQuery(new URLSearchParams(window.location.search));
 searchInput.value = query.search;
 statusSelect.value = query.status;
 categorySelect.value = query.category;
 
+let tickets: Awaited<ReturnType<typeof listAdminTickets>> | null = null;
+
+function render(): void {
+  if (!tickets) return;
+  const matching = filterTickets(tickets, query);
+  total.textContent = renderTicketCount(matching.length, tickets.length);
+  total.hidden = false;
+  results.innerHTML =
+    matching.length === 0
+      ? renderAdminTicketsEmpty(hasTicketFilters(query))
+      : renderAdminTicketList(matching);
+}
+
 async function loadTickets(): Promise<void> {
   try {
-    const tickets = await listAdminTickets();
-    const matching = filterTickets(tickets, query);
-    total.textContent = renderTicketCount(matching.length, tickets.length);
-    total.hidden = false;
-    results.innerHTML =
-      matching.length === 0
-        ? renderAdminTicketsEmpty(hasTicketFilters(query))
-        : renderAdminTicketList(matching);
+    tickets = await listAdminTickets();
+    render();
   } catch (error) {
     if (error instanceof UnauthorisedError) {
       window.location.assign('/login');
@@ -53,5 +61,13 @@ async function loadTickets(): Promise<void> {
     );
   }
 }
+
+attachLiveFilter(
+  getElement<HTMLFormElement>('form[role="search"]'),
+  (params) => {
+    query = readTicketQuery(params);
+    render();
+  },
+);
 
 void loadTickets();

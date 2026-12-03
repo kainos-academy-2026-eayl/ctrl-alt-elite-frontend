@@ -1,6 +1,10 @@
 <form class="search-form" action="/search" method="get" role="search">
   <label class="visually-hidden" for="search-input">{{ t('search.label') }}</label>
-  <input class="search-input" id="search-input" type="search" name="q" value="{{ searchTerm }}" maxlength="100"
-    placeholder="{{ t('search.placeholder') }}" />
+  <span class="search-input-wrap">
+    <input class="search-input" id="search-input" type="search" name="q" value="{{ searchTerm }}" maxlength="100"
+      placeholder="{{ t('search.placeholder') }}" aria-keyshortcuts="/" />
+    {# Shown to mouse-and-keyboard users only; press / anywhere to jump here. #}
+    <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+  </span>
   <button class="search-button" type="submit">{{ t('search.button') }}</button>
 </form>

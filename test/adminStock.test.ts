@@ -256,6 +256,32 @@ describe('inventory views', () => {
     }
   });
 
+  it('flags low and out-of-stock summary cards only when they are non-zero', () => {
+    const cardFor = (html: string, label: string) =>
+      html.match(
+        new RegExp(
+          `<li class="([^"]*)"><span class="admin-summary-label">${label}<`,
+        ),
+      )?.[1];
+    const busy = renderSummaryCards({
+      totalProducts: 4,
+      inStock: 2,
+      lowStock: 1,
+      outOfStock: 1,
+      totalUnits: 30,
+    });
+    assert.match(cardFor(busy, 'Low stock') ?? '', /is-attention/);
+    assert.match(cardFor(busy, 'Out of stock') ?? '', /is-danger/);
+    const calm = renderSummaryCards({
+      totalProducts: 4,
+      inStock: 4,
+      lowStock: 0,
+      outOfStock: 0,
+      totalUnits: 30,
+    });
+    assert.doesNotMatch(calm, /is-attention|is-danger/);
+  });
+
   it('lists low-stock products or says there are none', () => {
     const html = renderLowStockTable([LOW]);
     assert.match(html, /<caption class="visually-hidden">Low-stock products/);
@@ -273,7 +299,10 @@ describe('inventory views', () => {
       'Threshold',
       'Status',
     ]) {
-      assert.match(html, new RegExp(`<th scope="col">${heading}</th>`));
+      assert.match(
+        html,
+        new RegExp(`<th scope="col"(?: class="is-num")?>${heading}</th>`),
+      );
     }
     assert.equal((html.match(/data-stock-row=/g) ?? []).length, 3);
     assert.match(html, /Kainos Hoodie/);

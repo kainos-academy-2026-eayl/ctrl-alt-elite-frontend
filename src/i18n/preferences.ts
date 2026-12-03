@@ -11,9 +11,11 @@ import { runWithPreferences } from './context';
 import {
   type Currency,
   DEFAULT_CURRENCY,
+  DEFAULT_THEME,
   DEFAULT_WIDGET_POSITION,
   isCurrency,
   isLocale,
+  isTheme,
   isWidgetPosition,
   type Locale,
   localeFromHeader,
@@ -22,6 +24,7 @@ import {
 export const LANGUAGE_COOKIE = 'lang';
 export const CURRENCY_COOKIE = 'currency';
 export const POSITION_COOKIE = 'a11y_position';
+export const THEME_COOKIE = 'theme';
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 function readCookie(header: string | undefined, name: string): string | null {
@@ -75,8 +78,10 @@ export function createPreferencesMiddleware(
     const widgetPosition = isWidgetPosition(position)
       ? position
       : DEFAULT_WIDGET_POSITION;
+    const savedTheme = readCookie(req.headers.cookie, THEME_COOKIE);
+    const theme = isTheme(savedTheme) ? savedTheme : DEFAULT_THEME;
     runWithPreferences(
-      { locale, currency, productText, currentPath, widgetPosition },
+      { locale, currency, productText, currentPath, widgetPosition, theme },
       () => next(),
     );
   };
@@ -108,8 +113,26 @@ export function createPreferencesRouter(): Router {
       if (isWidgetPosition(body.position)) {
         res.cookie(POSITION_COOKIE, body.position, cookieOptions);
       }
-      res.redirect(303, safeReturnPath(body.returnTo) ?? '/');
+      if (isTheme(body.theme)) {
+        res.cookie(THEME_COOKIE, body.theme, cookieOptions);
+      }
+      res.redirect(
+        303,
+        safeReturnPath(body.returnTo) ?? refererPath(req.get('referer')) ?? '/',
+      );
     },
   );
   return router;
+}
+
+// The header's dark mode button has no returnTo field (so pages never echo
+// their own URL), so it goes back to the page it was pressed on.
+function refererPath(referer: string | undefined): string | null {
+  if (!referer) return null;
+  try {
+    const url = new URL(referer);
+    return safeReturnPath(url.pathname + url.search);
+  } catch {
+    return null;
+  }
 }

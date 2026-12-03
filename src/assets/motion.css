@@ -1,0 +1,428 @@
+/*
+ * Storefront motion and interaction polish: hero entrance and parallax, scroll
+ * reveals, page transitions, product image hover, keycap buttons, the typed
+ * headline, basket feedback, the hide-on-scroll header and the Ctrl+Alt+E easter
+ * egg. Only transform, translate and opacity animate, so nothing triggers
+ * layout. All movement is off for people who prefer reduced motion. Linked
+ * from the customer layout only; the admin portal is unaffected.
+ */
+
+:root {
+  --cae-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Header slides up while scrolling down (see client/script.ts). */
+.site-header {
+  transition: transform 0.3s var(--cae-ease-out);
+}
+
+.site-header.is-hidden {
+  transform: translateY(-100%);
+}
+
+/* Homepage headline types itself out with a terminal cursor that follows the
+   newest letter. Every letter is laid out from the start (just transparent),
+   so nothing shifts as it types. Without motion the headline is shown whole
+   with a solid cursor after it. */
+.hero-copy {
+  --type-start: 0.3s;
+  --type-speed: 55ms;
+  --type-end: calc(
+    var(--type-start) +
+    var(--type-chars, 0) *
+    var(--type-speed)
+  );
+}
+
+.hero-char {
+  --type-at: calc(var(--type-start) + var(--i) * var(--type-speed));
+
+  position: relative;
+}
+
+.hero-char::after {
+  content: "";
+  position: absolute;
+  bottom: 0.18em;
+  left: 100%;
+  width: 0.45em;
+  height: 0.78em;
+  margin-left: 0.08em;
+  background: var(--cae-accent);
+  opacity: 0;
+}
+
+.hero-char.is-last::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hidden until its turn; when the hold ends it shows for good. */
+  .hero-char {
+    animation: cae-hold-hidden var(--type-at) step-end;
+  }
+
+  /* The cursor sits after each letter until the next one appears (two steps
+     at the end of a word, to cover the space). */
+  .hero-char:not(.is-last)::after {
+    animation: cae-hold-visible var(--type-speed) step-end var(--type-at);
+  }
+
+  .hero-char.is-word-end:not(.is-last)::after {
+    animation-duration: calc(2 * var(--type-speed));
+  }
+
+  /* After the last letter the cursor blinks a few times (under five seconds,
+     so it needs no pause control) and then stays solid. */
+  .hero-char.is-last::after {
+    animation:
+      cae-hold-hidden var(--type-at) step-end,
+      cae-caret-blink 1s steps(1) calc(var(--type-at) + 0.5s) 4;
+  }
+
+  /* The rest of the hero follows once the headline is typed. */
+  .hero-copy .eyebrow,
+  .hero-intro,
+  .hero-copy .cta-button,
+  .hero-image {
+    animation: cae-rise 0.8s var(--cae-ease-out) both;
+  }
+
+  .hero-intro {
+    animation-delay: calc(var(--type-end) + 0.1s);
+  }
+
+  .hero-copy .cta-button {
+    animation-delay: calc(var(--type-end) + 0.2s);
+  }
+
+  .hero-image {
+    animation-name: cae-rise-image;
+    animation-duration: 1.1s;
+    animation-delay: 200ms;
+  }
+
+  .hero-image:nth-child(2) {
+    animation-delay: 320ms;
+  }
+}
+
+/* Product cards fade up as they scroll into view. Browsers without scroll
+   timelines simply show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .product-card,
+    .product-tile {
+      animation: cae-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+/* Product images zoom slightly under a mouse; touch screens are left alone. */
+@media (hover: hover) and (pointer: fine) and (
+    prefers-reduced-motion: no-preference
+  ) {
+  .product-card .product-image,
+  .product-tile .product-image {
+    transition: transform 0.6s var(--cae-ease-out);
+  }
+
+  .product-card:hover .product-image,
+  .product-tile:hover .product-image {
+    transform: scale(1.05);
+  }
+}
+
+/* Hero images drift up at different speeds while the page scrolls. They use
+   `translate`, which stacks with the entrance animation's `transform`. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-image {
+      animation:
+        cae-rise-image 1.1s var(--cae-ease-out) 200ms both,
+        cae-drift-slow linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        0 100vh;
+    }
+
+    .hero-image:nth-child(2) {
+      animation-name: cae-rise-image, cae-drift-fast;
+      animation-delay: 320ms, 0s;
+    }
+  }
+}
+
+/* Cross-fades between pages, and the product image glides from its tile to
+   the product page (client/script.ts names the matching tile image). Browsers
+   without cross-document view transitions navigate normally. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+
+.product-detail-image {
+  view-transition-name: product-image;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+::view-transition-group(product-image) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--cae-ease-out);
+}
+
+/* Keycap buttons: the same raised key edge as the Ctrl/Alt/Elite logo. */
+.cta-button,
+.basket-button:not(:disabled),
+.button-primary:not(:disabled),
+.search-button {
+  box-shadow: 0 3px 0 var(--cae-accent-strong);
+  transition:
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    color 0.15s ease-in-out,
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
+.search-button {
+  box-shadow: 0 3px 0 var(--cae-key-edge, #000);
+}
+
+.details-button,
+.button-secondary {
+  box-shadow: 0 3px 0 var(--cae-ink);
+  transition:
+    background-color 0.15s ease-in-out,
+    color 0.15s ease-in-out,
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
+/* Pressing a key pushes it down onto its edge. */
+.cta-button:active,
+.basket-button:active:not(:disabled),
+.button-primary:active:not(:disabled),
+.search-button:active,
+.details-button:active,
+.button-secondary:active {
+  box-shadow: 0 0 0 var(--cae-ink);
+  transform: translateY(3px);
+}
+
+/* Header links: an underline sweeps in from the left on hover. The current
+   page keeps its static underline. */
+@media (hover: hover) and (pointer: fine) and (min-width: 961px) {
+  a.site-nav-link {
+    position: relative;
+  }
+
+  a.site-nav-link:hover:not([aria-current="page"], .is-active) {
+    text-decoration: none;
+  }
+
+  a.site-nav-link:not([aria-current="page"], .is-active)::after {
+    content: "";
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.55rem;
+    left: 0.6rem;
+    height: 2px;
+    background: currentcolor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.3s var(--cae-ease-out);
+  }
+
+  a.site-nav-link:not([aria-current="page"], .is-active):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/* Basket feedback: after a successful update the count badge pops and the
+   notice gets a tick. The tick is decorative, so it has empty alt text. */
+.basket-notice:not(.basket-notice--error)::before {
+  content: "✓" / "";
+  display: inline-flex;
+  width: 1.4em;
+  height: 1.4em;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--cae-accent);
+  color: var(--cae-on-accent);
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.basket-notice:not(.basket-notice--error)) .basket-badge {
+    animation: cae-badge-pop 0.6s var(--cae-ease-out) 0.3s both;
+  }
+
+  .basket-notice:not(.basket-notice--error) {
+    animation: cae-rise 0.5s var(--cae-ease-out) both;
+  }
+
+  .basket-notice:not(.basket-notice--error)::before {
+    animation: cae-tick-in 0.5s var(--cae-ease-out) 0.2s both;
+  }
+}
+
+/* Easter egg (client/easterEgg.ts): keycaps rain down the screen. */
+.key-rain {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.key-rain-key {
+  position: absolute;
+  top: -4rem;
+  left: var(--x);
+  padding: 0.45rem 0.6rem 0.6rem;
+  border: 1px solid var(--cae-ink);
+  border-radius: var(--cae-radius-lg);
+  background: var(--cae-surface);
+  box-shadow: 0 3px 0 var(--cae-ink);
+  color: var(--cae-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: var(--cae-tracking-caps);
+  text-transform: uppercase;
+  animation: cae-key-fall var(--duration) cubic-bezier(0.4, 0, 0.8, 0.6)
+    var(--delay) both;
+}
+
+.key-rain-key.is-accent {
+  border-color: var(--cae-accent-hover);
+  background: var(--cae-accent);
+  box-shadow: 0 3px 0 var(--cae-accent-hover);
+  color: var(--cae-on-accent);
+}
+
+/* The logo keys light up, and press one after another, while it runs. */
+.brand.is-elite .brand-keys span {
+  border-color: var(--cae-accent-hover);
+  background: var(--cae-accent);
+  color: var(--cae-on-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand.is-elite .brand-keys span {
+    animation: cae-key-press 0.4s ease-in-out 3;
+  }
+
+  .brand.is-elite .brand-keys span:nth-child(2) {
+    animation-delay: 0.13s;
+  }
+
+  .brand.is-elite .brand-keys span:nth-child(3) {
+    animation-delay: 0.26s;
+  }
+}
+
+@keyframes cae-drift-slow {
+  to {
+    translate: 0 -3rem;
+  }
+}
+
+@keyframes cae-drift-fast {
+  to {
+    translate: 0 -7rem;
+  }
+}
+
+@keyframes cae-hold-hidden {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes cae-hold-visible {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cae-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes cae-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.6);
+  }
+
+  70% {
+    transform: scale(0.9);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cae-tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+}
+
+@keyframes cae-key-fall {
+  to {
+    transform: translateY(calc(100vh + 8rem)) rotate(var(--spin));
+  }
+}
+
+@keyframes cae-key-press {
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes cae-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+
+@keyframes cae-rise-image {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.97);
+  }
+}
+
+@keyframes cae-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}

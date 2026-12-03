@@ -1,6 +1,6 @@
 import type { Environment } from 'nunjucks';
 import { currentPreferences } from './context';
-import { CURRENCIES, LOCALES, WIDGET_POSITIONS } from './locales';
+import { CURRENCIES, LOCALES, THEMES, WIDGET_POSITIONS } from './locales';
 import { isConvertedCurrency } from './money';
 import { browserMessages, t, tCategory, tCount } from './runtime';
 
@@ -23,12 +23,17 @@ export function addI18nGlobals(env: Environment): void {
   env.addGlobal('tCategory', tCategory);
   env.addGlobal('calendarYear', () => new Date().getFullYear());
   env.addGlobal('prefs', () => {
-    const { locale, currency, currentPath, widgetPosition } =
+    const { locale, currency, currentPath, widgetPosition, theme } =
       currentPreferences();
     return {
       locale,
       currency,
       currentPath,
+      theme,
+      themes: THEMES.map((value) => ({
+        value,
+        isSelected: value === theme,
+      })),
       isConverted: isConvertedCurrency(),
       locales: LOCALES.map((option) => ({
         ...option,

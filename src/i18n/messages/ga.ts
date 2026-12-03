@@ -28,6 +28,11 @@ const ga: Partial<Record<string, string>> = {
   'preferences.position.bottom-left': 'Thíos ar chlé',
   'preferences.position.top-right': 'Thuas ar dheis',
   'preferences.position.top-left': 'Thuas ar chlé',
+  'theme.toggle': 'Mód dorcha',
+  'preferences.theme': 'Téama',
+  'preferences.theme.system': 'Mar an gléas',
+  'preferences.theme.light': 'Geal',
+  'preferences.theme.dark': 'Dorcha',
   'preferences.apply': 'Sábháil',
   'preferences.close': 'Dún',
   'preferences.dragHint':

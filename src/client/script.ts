@@ -1,5 +1,8 @@
 import './i18n';
 import { t } from '../i18n/runtime';
+import { launchEasterEgg } from './easterEgg';
+import { type HeaderScrollState, nextHeaderState } from './headerScroll';
+import { createKeySequence, KONAMI_CODE } from './keySequence';
 
 const currentYear = document.querySelector('[data-current-year]');
 
@@ -51,6 +54,183 @@ document.addEventListener('keydown', (event) => {
     navToggle.checked = false;
     navToggle.focus();
   }
+});
+
+// The header stays put while its menu is open or anything in it has focus, so
+// keyboard users never tab into a hidden header.
+const siteHeader = document.querySelector<HTMLElement>('.site-header');
+
+if (siteHeader) {
+  let headerState: HeaderScrollState = {
+    hidden: false,
+    anchorY: window.scrollY,
+  };
+  let frameQueued = false;
+
+  const headerInUse = () =>
+    navToggle?.checked === true ||
+    dropdowns.some((dropdown) => dropdown.open) ||
+    siteHeader.contains(document.activeElement);
+
+  const applyHeaderState = (next: HeaderScrollState) => {
+    headerState = next;
+    siteHeader.classList.toggle('is-hidden', next.hidden);
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (frameQueued) return;
+      frameQueued = true;
+      requestAnimationFrame(() => {
+        frameQueued = false;
+        const scrollY = window.scrollY;
+        applyHeaderState(
+          headerInUse()
+            ? { hidden: false, anchorY: scrollY }
+            : nextHeaderState(headerState, scrollY, siteHeader.offsetHeight),
+        );
+      });
+    },
+    { passive: true },
+  );
+
+  siteHeader.addEventListener('focusin', () => {
+    applyHeaderState({ hidden: false, anchorY: window.scrollY });
+  });
+}
+
+// Keyboard shortcuts: "/" jumps to search; Ctrl+Alt+E or the Konami code
+// starts the easter egg. None of them fire while typing in a field.
+const isTypingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    target.closest('input, textarea, select') !== null);
+const konamiCode = createKeySequence(KONAMI_CODE);
+
+document.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || isTypingTarget(event.target)) return;
+  const konamiComplete = konamiCode(event.key);
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const searchInput =
+      document.querySelector<HTMLInputElement>('#search-input');
+    if (!searchInput) return;
+    event.preventDefault();
+    // On small screens the search box sits inside the closed menu.
+    if (navToggle && searchInput.offsetParent === null)
+      navToggle.checked = true;
+    searchInput.focus();
+    return;
+  }
+  if (
+    konamiComplete ||
+    (event.ctrlKey && event.altKey && event.code === 'KeyE')
+  ) {
+    launchEasterEgg();
+  }
+});
+
+// Dark mode button (_siteNav.njk). Switches in place, cross-fading where the
+// browser supports it, and saves the choice through /preferences so the
+// server renders the next page in that theme.
+const themeForm = document.querySelector<HTMLFormElement>(
+  '[data-theme-toggle-form]',
+);
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const isDarkTheme = () => {
+  const chosen = document.documentElement.dataset.theme;
+  return chosen ? chosen === 'dark' : darkScheme.matches;
+};
+
+function syncThemeToggle(): void {
+  const dark = isDarkTheme();
+  themeForm
+    ?.querySelector('[data-theme-toggle]')
+    ?.setAttribute('aria-pressed', String(dark));
+  const next = themeForm?.querySelector<HTMLInputElement>('[data-theme-next]');
+  if (next) next.value = dark ? 'light' : 'dark';
+}
+
+function applyTheme(theme: 'light' | 'dark'): void {
+  document.documentElement.dataset.theme = theme;
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute('content', theme);
+  const select = document.querySelector<HTMLSelectElement>(
+    '[data-theme-select]',
+  );
+  if (select) select.value = theme;
+  // Saves the choice like the preferences form does; the redirect it sends
+  // back is not followed, as the page has already switched.
+  fetch('/preferences', {
+    method: 'POST',
+    body: new URLSearchParams({ theme }),
+    redirect: 'manual',
+  }).catch((error: unknown) => {
+    console.warn('Unable to save the colour theme:', error);
+  });
+  syncThemeToggle();
+}
+
+if (themeForm) {
+  syncThemeToggle();
+  darkScheme.addEventListener('change', syncThemeToggle);
+  themeForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const theme = isDarkTheme() ? 'light' : 'dark';
+    if (document.startViewTransition && !reducedMotion.matches) {
+      // The browser may skip the cross-fade (for example on a quick second
+      // click); the theme still changes, so that is not an error.
+      document
+        .startViewTransition(() => applyTheme(theme))
+        .ready.catch(() => {});
+    } else {
+      applyTheme(theme);
+    }
+  });
+}
+
+// Page transitions (motion.css): name the tile image for the product page
+// being opened, or returned from, so the browser glides it into place.
+function productTileImage(url: string | undefined): HTMLElement | null {
+  if (!url) return null;
+  const path = new URL(url).pathname;
+  if (!path.startsWith('/products/')) return null;
+  const links = document.querySelectorAll<HTMLAnchorElement>(
+    'a.product-image-link, a.product-image-wrap',
+  );
+  for (const link of links) {
+    if (link.pathname === path) return link.querySelector('img');
+  }
+  return null;
+}
+
+function nameDuringTransition(
+  image: HTMLElement | null,
+  transition: ViewTransition | null,
+): void {
+  if (!image || !transition) return;
+  image.style.viewTransitionName = 'product-image';
+  transition.finished.finally(() => {
+    image.style.viewTransitionName = '';
+  });
+}
+
+window.addEventListener('pageswap', (event) => {
+  nameDuringTransition(
+    productTileImage(event.activation?.entry.url ?? undefined),
+    event.viewTransition,
+  );
+});
+
+window.addEventListener('pagereveal', (event) => {
+  const from =
+    'navigation' in window
+      ? (navigation.activation?.from?.url ?? undefined)
+      : undefined;
+  nameDuringTransition(productTileImage(from), event.viewTransition);
 });
 const accountMenu = document.querySelector<HTMLDetailsElement>(
   '[data-account-menu]',

@@ -3,8 +3,10 @@ import {
   type Currency,
   DEFAULT_CURRENCY,
   DEFAULT_LOCALE,
+  DEFAULT_THEME,
   DEFAULT_WIDGET_POSITION,
   type Locale,
+  type Theme,
   type WidgetPosition,
 } from './locales';
 
@@ -24,6 +26,8 @@ export interface RequestPreferences {
   currentPath: string;
   /** Where the floating accessibility button sits. */
   widgetPosition: WidgetPosition;
+  /** Storefront colour theme. */
+  theme: Theme;
 }
 
 const storage = new AsyncLocalStorage<RequestPreferences>();
@@ -34,6 +38,7 @@ const DEFAULTS: RequestPreferences = {
   productText: new Map(),
   currentPath: '/',
   widgetPosition: DEFAULT_WIDGET_POSITION,
+  theme: DEFAULT_THEME,
 };
 
 export function currentPreferences(): RequestPreferences {

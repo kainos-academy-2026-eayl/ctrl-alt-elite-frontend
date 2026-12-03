@@ -91,6 +91,24 @@ export async function loadProductCount(
   }
 }
 
+export interface StockAlertSummary {
+  lowStock: number;
+  outOfStock: number;
+}
+
+// Never throws. Null keeps the placeholder when the summary is unavailable.
+export async function loadStockAlertSummary(
+  api: Pick<StockApi, 'getDashboard'>,
+): Promise<StockAlertSummary | null> {
+  try {
+    const { summary } = await api.getDashboard();
+    return { lowStock: summary.lowStock, outOfStock: summary.outOfStock };
+  } catch (error) {
+    console.error('Unable to load the stock alert count:', error);
+    return null;
+  }
+}
+
 /**
  * Products needing attention: low on stock or out of stock, as counted by the
  * inventory dashboard. Null keeps the placeholder when the count is unavailable.
@@ -98,13 +116,8 @@ export async function loadProductCount(
 export async function loadStockAlertCount(
   api: Pick<StockApi, 'getDashboard'>,
 ): Promise<number | null> {
-  try {
-    const { summary } = await api.getDashboard();
-    return summary.lowStock + summary.outOfStock;
-  } catch (error) {
-    console.error('Unable to load the stock alert count:', error);
-    return null;
-  }
+  const summary = await loadStockAlertSummary(api);
+  return summary ? summary.lowStock + summary.outOfStock : null;
 }
 
 export interface DashboardOrderData {
@@ -188,32 +201,69 @@ export function buildSystemStatus(backendAvailable: boolean) {
   });
 }
 
+function icon(name: string): string {
+  return `<svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-${name}"/></svg>`;
+}
+
+// Orders waiting on staff are flagged as warnings; anything else is information.
+function notificationStyle(href: string): { icon: string; tone: string } {
+  return href.startsWith('/admin/orders')
+    ? { icon: 'orders', tone: 'warning' }
+    : { icon: 'user-plus', tone: 'info' };
+}
+
 export function renderNotifications(
   notifications: DashboardNotification[],
 ): string {
   if (notifications.length === 0) {
-    return '<p class="admin-empty">No active notifications</p>';
+    return `<p class="admin-empty admin-empty-state">${icon('bell')}No active notifications</p>`;
   }
   const items = notifications
-    .map(
-      ({ text, href }) =>
-        `<li><a href="${escapeHtml(href)}">${escapeHtml(text)}</a></li>`,
-    )
+    .map(({ text, href }) => {
+      const style = notificationStyle(href);
+      return `<li class="admin-feed-item tone-${style.tone}"><span class="admin-feed-icon">${icon(style.icon)}</span><a href="${escapeHtml(href)}">${escapeHtml(text)}</a></li>`;
+    })
     .join('');
   return `<ul class="admin-feed">${items}</ul>`;
 }
 
-export function renderActivity(customers: Customer[]): string {
+const RELATIVE_DAYS = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' });
+
+// "today", "yesterday", "3 days ago"; older dates fall back to the full date.
+export function formatRelativeDay(
+  isoDate: string,
+  now: Date = new Date(),
+): string {
+  const day = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(day)) return formatRegistrationDate(isoDate);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((today - day) / DAY_MS);
+  if (days < 0 || days > 6) return formatRegistrationDate(isoDate);
+  return RELATIVE_DAYS.format(-days, 'day');
+}
+
+export function renderActivity(
+  customers: Customer[],
+  now: Date = new Date(),
+): string {
   if (customers.length === 0) {
-    return '<p class="admin-empty">No recent activity available</p>';
+    return `<p class="admin-empty admin-empty-state">${icon('clock')}No recent activity available</p>`;
   }
   const items = customers
-    .map(
-      (customer) =>
-        `<li><a href="/admin/customers/${encodeURIComponent(customer.id)}">${escapeHtml(customerFullName(customer))}</a> registered <time datetime="${escapeHtml(customer.registrationDate)}">${escapeHtml(formatRegistrationDate(customer.registrationDate))}</time></li>`,
-    )
+    .map((customer) => {
+      const name = customerFullName(customer);
+      const initial = escapeHtml(name.trim().charAt(0).toUpperCase() || '?');
+      const absolute = escapeHtml(
+        formatRegistrationDate(customer.registrationDate),
+      );
+      return `<li class="admin-feed-item"><span class="admin-feed-avatar" aria-hidden="true">${initial}</span><span><a href="/admin/customers/${encodeURIComponent(customer.id)}">${escapeHtml(name)}</a> registered <time datetime="${escapeHtml(customer.registrationDate)}" title="${absolute}">${escapeHtml(formatRelativeDay(customer.registrationDate, now))}</time></span></li>`;
+    })
     .join('');
   return `<ul class="admin-feed">${items}</ul>`;
+}
+
+export function renderWidgetUnavailable(message: string): string {
+  return `<p class="admin-empty admin-empty-state">${icon('alert')}${escapeHtml(message)}</p>`;
 }
 
 export function renderSystemStatus(

@@ -483,7 +483,11 @@ describe('frontend routes', () => {
         const html = await res.text();
         assert.doesNotMatch(html, /class="conveyor"/);
         assert.doesNotMatch(html, /In stock now/);
-        assert.match(html, /Log off\. Get dressed\./);
+        // Screen readers get the sentence once; the typed copy is aria-hidden.
+        assert.match(
+          html,
+          /<h1 id="welcome-heading"><span class="visually-hidden">Log off\. Get dressed\.<\/span><span class="hero-type" aria-hidden="true">/,
+        );
         assert.equal(errorLog.mock.calls.length, 1);
       } finally {
         isCatalogueFailing = false;

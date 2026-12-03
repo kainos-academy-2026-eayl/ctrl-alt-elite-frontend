@@ -4,7 +4,7 @@ import { HIDDEN_HOMEPAGE_PRODUCT_IDS } from '../src/data/hiddenProducts';
 import type { CatalogProduct } from '../src/services/catalog-service';
 import { pickHomepageProducts } from '../src/services/homepage-products';
 import { ProductService } from '../src/services/productService';
-import { buildHomepage } from '../src/views/homepage.page';
+import { buildHomepage, typedHeadline } from '../src/views/homepage.page';
 import { buildProductDetailPage } from '../src/views/product-detail.page';
 
 const POPULAR = [
@@ -200,6 +200,33 @@ describe('ProductService.getPopular', () => {
         fakeFetch(Response.json({ products: [{ id: 1 }] })).fetchImpl,
       ).getPopular(6),
       /unexpected response/,
+    );
+  });
+});
+
+describe('typedHeadline', () => {
+  it('numbers letters in typing order, counting the space between words', () => {
+    const { words, length } = typedHeadline('Log off.');
+    assert.deepEqual(
+      words.map((word) => word.map(({ char, index }) => `${char}${index}`)),
+      [
+        ['L0', 'o1', 'g2'],
+        ['o4', 'f5', 'f6', '.7'],
+      ],
+    );
+    assert.equal(length, 8);
+  });
+
+  it('keeps accented letters whole', () => {
+    const [first] = typedHeadline('Déconnectez-vous.').words;
+    assert.equal(first?.[1]?.char, 'é');
+  });
+
+  it('measures the longest part that cannot wrap, breaking after hyphens', () => {
+    assert.equal(typedHeadline('Log off. Get dressed.').longestRun, 8);
+    assert.equal(
+      typedHeadline('Déconnectez-vous. Habillez-vous.').longestRun,
+      12,
     );
   });
 });

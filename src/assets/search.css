@@ -11,6 +11,55 @@
   background: var(--cae-surface);
 }
 
+/* Holds the input and its "/" shortcut hint. */
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-shortcut {
+  display: none;
+}
+
+/* Only on wide screens with a mouse, where the header has room for it. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+  .search-input-wrap .search-input {
+    padding-right: 2.25rem;
+  }
+
+  .site-nav .search-input-wrap .search-input {
+    width: 13.25rem;
+  }
+
+  .search-shortcut {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    display: inline-flex;
+    min-width: 1.3rem;
+    justify-content: center;
+    padding: 0.05rem 0.3rem 0.15rem;
+    border: 1px solid var(--cae-line-strong);
+    border-radius: var(--cae-radius-sm);
+    background: var(--cae-surface);
+    box-shadow: 0 2px 0 var(--cae-line-strong);
+    color: var(--cae-muted);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    pointer-events: none;
+    transform: translateY(-60%);
+  }
+
+  .search-input:focus + .search-shortcut,
+  .search-input:not(:placeholder-shown) + .search-shortcut {
+    display: none;
+  }
+}
+
 .search-button:focus-visible {
   outline: 3px solid var(--cae-focus);
   outline-offset: 3px;

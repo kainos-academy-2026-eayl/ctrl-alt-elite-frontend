@@ -11,42 +11,73 @@ export interface AdminNavItem {
   slug: StaffPermission;
   label: string;
   href: string;
+  // Sidebar section heading the entry is listed under.
+  group: string;
 }
 
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
-  { key: 'dashboard', slug: 'dashboard', label: 'Dashboard', href: '/admin' },
-  { key: 'orders', slug: 'orders', label: 'Orders', href: '/admin/orders' },
+  {
+    key: 'dashboard',
+    slug: 'dashboard',
+    label: 'Dashboard',
+    href: '/admin',
+    group: 'Overview',
+  },
+  {
+    key: 'orders',
+    slug: 'orders',
+    label: 'Orders',
+    href: '/admin/orders',
+    group: 'Sales',
+  },
   {
     key: 'customers',
     slug: 'customers',
     label: 'Customers',
     href: '/admin/customers',
+    group: 'Sales',
   },
   {
     key: 'support',
     slug: 'support',
     label: 'Support Tickets',
     href: '/admin/support',
+    group: 'Sales',
   },
   {
     key: 'inventory',
     slug: 'inventory',
     label: 'Products',
     href: '/admin/inventory',
+    group: 'Catalogue',
   },
   {
     key: 'stock-dashboard',
     slug: 'stock-dashboard',
     label: 'Inventory Dashboard',
     href: '/admin/stock/dashboard',
+    group: 'Catalogue',
   },
-  { key: 'stock', slug: 'stock', label: 'Inventory', href: '/admin/stock' },
-  { key: 'reports', slug: 'reports', label: 'Reports', href: '/admin/reports' },
+  {
+    key: 'stock',
+    slug: 'stock',
+    label: 'Inventory',
+    href: '/admin/stock',
+    group: 'Catalogue',
+  },
+  {
+    key: 'reports',
+    slug: 'reports',
+    label: 'Reports',
+    href: '/admin/reports',
+    group: 'Insights',
+  },
   {
     key: 'settings',
     slug: 'settings',
     label: 'Settings',
     href: '/admin/settings',
+    group: 'System',
   },
 ];
 
