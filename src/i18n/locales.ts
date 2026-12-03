@@ -77,3 +77,13 @@ export const DEFAULT_WIDGET_POSITION: WidgetPosition = 'bottom-right';
 export function isWidgetPosition(value: unknown): value is WidgetPosition {
   return WIDGET_POSITIONS.some((position) => position === value);
 }
+
+/** Storefront colour theme; "system" follows the device's light/dark setting. */
+export const THEMES = ['system', 'light', 'dark'] as const;
+
+export type Theme = (typeof THEMES)[number];
+export const DEFAULT_THEME: Theme = 'system';
+
+export function isTheme(value: unknown): value is Theme {
+  return THEMES.some((theme) => theme === value);
+}

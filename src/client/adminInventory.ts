@@ -14,6 +14,7 @@ import {
   renderInventoryList,
 } from '../util/adminInventoryViews';
 import { UnauthorisedError } from '../util/supportTickets';
+import { attachLiveFilter } from './liveFilter';
 
 const NOTICES: Record<string, string> = {
   created: 'Product added.',
@@ -34,7 +35,7 @@ const searchInput = getElement<HTMLInputElement>('#inventory-search');
 const categorySelect = getElement<HTMLSelectElement>('#inventory-category');
 
 const params = new URLSearchParams(window.location.search);
-const query = readInventoryQuery(params);
+let query = readInventoryQuery(params);
 searchInput.value = query.search;
 
 let products: Product[] = [];
@@ -97,6 +98,11 @@ results.addEventListener('click', async (event) => {
     button.disabled = false;
     show(errorBox, result.message);
   }
+});
+
+attachLiveFilter(getElement<HTMLFormElement>('form[role="search"]'), (next) => {
+  query = readInventoryQuery(next);
+  render();
 });
 
 const flash = NOTICES[params.get('notice') ?? ''];

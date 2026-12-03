@@ -10,7 +10,7 @@ import {
   formatItemCount,
   formatPrice,
 } from '../src/views/basket.page';
-import { buildHomepage } from '../src/views/homepage.page';
+import { buildHomepage, typedHeadline } from '../src/views/homepage.page';
 
 const BASKET_ID = '9ab2045d-fed8-4003-8051-6d2c1305a002';
 const NOW = new Date('2026-10-29T12:00:00Z');
@@ -220,6 +220,7 @@ describe('buildHomepage', () => {
     assert.deepEqual(page, {
       isAuthenticated: true,
       accountName: 'Grace',
+      headline: typedHeadline('Log off. Get dressed.'),
       products: [
         {
           id: 'jeans',

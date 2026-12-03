@@ -37,11 +37,17 @@ const SUMMARY_CARDS: ReadonlyArray<{ key: keyof StockSummary; label: string }> =
     { key: 'totalUnits', label: 'Total units' },
   ];
 
+// Non-zero problem counts take the matching status colour.
+const SUMMARY_ALERTS: Partial<Record<keyof StockSummary, string>> = {
+  lowStock: ' is-attention',
+  outOfStock: ' is-danger',
+};
+
 export function renderSummaryCards(summary: StockSummary): string {
-  const cards = SUMMARY_CARDS.map(
-    ({ key, label }) =>
-      `<li class="admin-card admin-summary-card"><span class="admin-summary-label">${label}</span><span class="admin-summary-value" data-summary-card="${label}">${formatCount(summary[key])}</span></li>`,
-  ).join('');
+  const cards = SUMMARY_CARDS.map(({ key, label }) => {
+    const alert = summary[key] > 0 ? (SUMMARY_ALERTS[key] ?? '') : '';
+    return `<li class="admin-card admin-summary-card${alert}"><span class="admin-summary-label">${label}</span><span class="admin-summary-value" data-summary-card="${label}">${formatCount(summary[key])}</span></li>`;
+  }).join('');
   return `<ul class="admin-summary-grid">${cards}</ul>`;
 }
 
@@ -61,10 +67,10 @@ export function renderLowStockTable(products: readonly StockItem[]): string {
   const rows = products
     .map(
       (item) =>
-        `<tr class="stock-row ${rowClasses(item)}" data-low-stock-row="${escapeHtml(item.id)}"><td data-label="Name">${escapeHtml(item.name)}</td><td data-label="Category">${escapeHtml(item.category)}</td><td data-label="Stock">${formatCount(item.stock)}</td><td data-label="Threshold">${formatCount(item.lowStockThreshold)}</td><td data-label="Status">${renderStatusBadge(item.status)}</td></tr>`,
+        `<tr class="stock-row ${rowClasses(item)}" data-low-stock-row="${escapeHtml(item.id)}"><td data-label="Name">${escapeHtml(item.name)}</td><td data-label="Category">${escapeHtml(item.category)}</td><td data-label="Stock" class="is-num">${formatCount(item.stock)}</td><td data-label="Threshold" class="is-num">${formatCount(item.lowStockThreshold)}</td><td data-label="Status">${renderStatusBadge(item.status)}</td></tr>`,
     )
     .join('');
-  return `<div class="customer-table-card"><table class="customer-table"><caption class="visually-hidden">Low-stock products</caption><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Stock</th><th scope="col">Threshold</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="admin-table-card"><table class="admin-table"><caption class="visually-hidden">Low-stock products</caption><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col" class="is-num">Stock</th><th scope="col" class="is-num">Threshold</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // What the user has typed into a row that is being edited.
@@ -104,7 +110,7 @@ function renderActions(
   const disabled = busy ? ' disabled' : '';
   const toggle = item.outOfStock
     ? `<button class="customer-button customer-button-secondary" type="button" data-out-of-stock="${id}" data-mark="false" aria-label="Undo out of stock for ${name}"${disabled}>Undo out of stock</button>`
-    : `<button class="customer-button customer-button-danger" type="button" data-out-of-stock="${id}" data-mark="true" aria-label="Mark ${name} as out of stock"${disabled}>Mark out of stock</button>`;
+    : `<button class="customer-button customer-button-secondary admin-button-danger" type="button" data-out-of-stock="${id}" data-mark="true" aria-label="Mark ${name} as out of stock"${disabled}>Mark out of stock</button>`;
   return `<div class="inventory-actions"><button class="customer-button customer-button-secondary" type="button" data-edit-stock="${id}" aria-label="Edit stock for ${name}"${disabled}>Edit</button>${toggle}</div>`;
 }
 
@@ -122,10 +128,10 @@ export function renderStockTable(
       const threshold = draft
         ? renderInput(item, 'lowStockThreshold', 'Low-stock threshold', draft)
         : formatCount(item.lowStockThreshold);
-      return `<tr class="stock-row ${rowClasses(item)}" data-stock-row="${escapeHtml(item.id)}"><td data-label="Name">${escapeHtml(item.name)}</td><td data-label="Category">${escapeHtml(item.category)}</td><td data-label="Stock">${stock}</td><td data-label="Threshold">${threshold}</td><td data-label="Status">${renderStatusBadge(item.status)}</td><td data-label="Actions">${renderActions(item, draft, busyIds.has(item.id))}</td></tr>`;
+      return `<tr class="stock-row ${rowClasses(item)}" data-stock-row="${escapeHtml(item.id)}"><td data-label="Name">${escapeHtml(item.name)}</td><td data-label="Category">${escapeHtml(item.category)}</td><td data-label="Stock" class="is-num">${stock}</td><td data-label="Threshold" class="is-num">${threshold}</td><td data-label="Status">${renderStatusBadge(item.status)}</td><td data-label="Actions">${renderActions(item, draft, busyIds.has(item.id))}</td></tr>`;
     })
     .join('');
-  return `<div class="admin-card customer-table-card"><table class="customer-table"><caption class="visually-hidden">Inventory</caption><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Stock</th><th scope="col">Threshold</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="admin-card admin-table-card"><table class="admin-table"><caption class="visually-hidden">Inventory</caption><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col" class="is-num">Stock</th><th scope="col" class="is-num">Threshold</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 export function renderStockEmpty(hasFilters: boolean): string {
@@ -135,15 +141,15 @@ export function renderStockEmpty(hasFilters: boolean): string {
   const action = hasFilters
     ? '<p><a href="/admin/stock">Clear search and filters</a></p>'
     : '';
-  return `<section class="admin-card customer-state" aria-labelledby="stock-empty-heading"><h2 id="stock-empty-heading">No products found</h2><p class="admin-empty">${message}</p>${action}</section>`;
+  return `<section class="admin-card admin-state" aria-labelledby="stock-empty-heading"><h2 id="stock-empty-heading">No products found</h2><p class="admin-empty">${message}</p>${action}</section>`;
 }
 
 export function renderStockError(title: string, message: string): string {
-  return `<section class="admin-card customer-state" role="alert" aria-labelledby="stock-error-heading"><h2 id="stock-error-heading">${escapeHtml(title)}</h2><p class="admin-empty">${escapeHtml(message)}</p><p><button class="customer-button" type="button" data-retry>Try again</button></p></section>`;
+  return `<section class="admin-card admin-state" role="alert" aria-labelledby="stock-error-heading"><h2 id="stock-error-heading">${escapeHtml(title)}</h2><p class="admin-empty">${escapeHtml(message)}</p><p><button class="customer-button" type="button" data-retry>Try again</button></p></section>`;
 }
 
 export function renderStockAccessDenied(): string {
-  return '<section class="admin-card customer-state" role="alert" aria-labelledby="stock-denied-heading"><h2 id="stock-denied-heading">Access denied</h2><p class="admin-empty">You do not have permission to use the inventory.</p><p><a href="/">Return to the homepage</a></p></section>';
+  return '<section class="admin-card admin-state" role="alert" aria-labelledby="stock-denied-heading"><h2 id="stock-denied-heading">Access denied</h2><p class="admin-empty">You do not have permission to use the inventory.</p><p><a href="/">Return to the homepage</a></p></section>';
 }
 
 export const LOAD_ERROR_TITLE = 'Unable to load the inventory';

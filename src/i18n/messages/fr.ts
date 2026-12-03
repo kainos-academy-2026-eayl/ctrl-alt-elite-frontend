@@ -26,6 +26,11 @@ const fr: Partial<Record<string, string>> = {
   'preferences.position.bottom-left': 'En bas à gauche',
   'preferences.position.top-right': 'En haut à droite',
   'preferences.position.top-left': 'En haut à gauche',
+  'theme.toggle': 'Mode sombre',
+  'preferences.theme': 'Thème',
+  'preferences.theme.system': 'Comme l’appareil',
+  'preferences.theme.light': 'Clair',
+  'preferences.theme.dark': 'Sombre',
   'preferences.apply': 'Enregistrer',
   'preferences.close': 'Fermer',
   'preferences.dragHint':

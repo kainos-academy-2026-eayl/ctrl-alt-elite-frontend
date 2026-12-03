@@ -10,9 +10,19 @@
 
 {% block content %}
     <section class="page-width hero" aria-labelledby="welcome-heading">
-      <div class="hero-copy">
+      <div class="hero-copy" style="--type-chars: {{ headline.length }}; --longest-run: {{ headline.longestRun }}">
         <p class="eyebrow">{{ t('home.eyebrow') }}</p>
-        <h1 id="welcome-heading">{{ t('home.heading') }}</h1>
+        {# Screen readers get the plain sentence; the typed copy is visual only (motion.css). #}
+        <h1 id="welcome-heading"><span class="visually-hidden">{{ headline.text }}</span><span class="hero-type" aria-hidden="true">
+          {%- for word in headline.words -%}
+          {%- set lastWord = loop.last -%}
+          <span class="hero-word">
+            {%- for c in word -%}
+            <span class="hero-char{% if loop.last %} is-word-end{% if lastWord %} is-last{% endif %}{% endif %}" style="--i: {{ c.index }}">{{ c.char }}</span>
+            {%- endfor -%}
+          </span>{% if not loop.last %} {% endif %}
+          {%- endfor -%}
+        </span></h1>
         <p class="hero-intro">{{ t('home.intro') }}</p>
         <a class="cta-button" href="/products">{{ t('home.browse') }}</a>
       </div>

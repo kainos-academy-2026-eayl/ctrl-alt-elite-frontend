@@ -81,7 +81,10 @@ describe('customer list rendering', () => {
       assert.ok(html.includes(text), `missing "${text}"`);
     }
     assert.equal((html.match(/<tr><td/g) ?? []).length, 10);
-    assert.match(html, /<a href="\/admin\/customers\/c-1">Amelia Hart<\/a>/);
+    assert.match(
+      html,
+      /<a class="admin-row-link" href="\/admin\/customers\/c-1">Amelia Hart<\/a>/,
+    );
     assert.match(html, /8 Jan 2026/);
     assert.equal(renderTotal(27), 'Total Customers: 27');
   });
@@ -111,7 +114,7 @@ describe('customer list rendering', () => {
       ...NO_FILTERS,
       search: 'amelia',
     });
-    assert.doesNotMatch(html, /customer-pagination/);
+    assert.doesNotMatch(html, /admin-pagination/);
     assert.match(html, /1 matching customer</);
   });
 

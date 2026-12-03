@@ -15,6 +15,7 @@ import {
 } from '../src/util/adminOrdersApi';
 import {
   renderOrderDetail,
+  renderOrderStatusBadge,
   renderOrdersResults,
   renderOrdersTotal,
 } from '../src/util/adminOrderViews';
@@ -24,7 +25,10 @@ import {
   readReportRange,
   validateReportRange,
 } from '../src/util/adminReports';
-import { renderSalesReport } from '../src/util/adminReportViews';
+import {
+  renderRevenueTrend,
+  renderSalesReport,
+} from '../src/util/adminReportViews';
 import { AccessDeniedError, SessionExpiredError } from '../src/util/apiErrors';
 
 const summary = {
@@ -69,6 +73,13 @@ function jsonResponse(status: number, body: unknown): typeof fetch {
 }
 
 describe('admin order helpers', () => {
+  it('renders awaiting payment with the warning badge', () => {
+    const badge = renderOrderStatusBadge('AWAITING_PAYMENT');
+    assert.match(badge, /stock-badge tone-warning/);
+    assert.match(badge, /Awaiting payment/);
+    assert.match(badge, /…/);
+  });
+
   it('labels filtered counts as matching orders', () => {
     assert.equal(renderOrdersTotal(0), 'Total Orders: 0');
     assert.equal(renderOrdersTotal(0, true), 'Matching Orders: 0');
@@ -165,6 +176,39 @@ describe('admin report helpers', () => {
     const html = renderSalesReport(parsed);
     assert.match(html, /£60.00/);
     assert.match(html, /Top products/);
+  });
+
+  it('charts daily revenue and names the peak day', () => {
+    const parsed = parseSalesReport(report);
+    assert.ok(parsed);
+    const trend = renderRevenueTrend({
+      ...parsed,
+      dailySales: [
+        { date: '2026-11-01', orders: 1, revenuePence: 1000 },
+        { date: '2026-11-02', orders: 2, revenuePence: 4000 },
+        { date: '2026-11-03', orders: 1, revenuePence: 2000 },
+      ],
+    });
+    assert.equal(
+      (trend.match(/<polyline[^>]*points="([^"]*)"/)?.[1] ?? '').split(' ')
+        .length,
+      3,
+    );
+    assert.match(
+      trend,
+      /aria-label="Daily revenue across 3 days, peaking at £40.00 on 2 Nov 2026"/,
+    );
+
+    const single = renderRevenueTrend({
+      ...parsed,
+      dailySales: [{ date: '2026-11-01', orders: 1, revenuePence: 500 }],
+    });
+    assert.match(single, /<polyline/);
+    assert.doesNotMatch(single, /report-sparkline-area/);
+    assert.match(
+      renderRevenueTrend({ ...parsed, dailySales: [] }),
+      /No sales in this period/,
+    );
   });
 });
 

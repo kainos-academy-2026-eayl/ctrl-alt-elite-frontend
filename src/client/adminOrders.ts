@@ -11,6 +11,7 @@ import {
   loginRedirectFor,
   SessionExpiredError,
 } from '../util/apiErrors';
+import { attachLiveFilter } from './liveFilter';
 
 function getElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -26,12 +27,17 @@ const searchInput = getElement<HTMLInputElement>('#order-search');
 const statusSelect = getElement<HTMLSelectElement>('#order-status');
 const sortSelect = getElement<HTMLSelectElement>('#order-sort');
 
-const query = readOrderQuery(new URLSearchParams(window.location.search));
+let query = readOrderQuery(new URLSearchParams(window.location.search));
 searchInput.value = query.search;
 statusSelect.value = query.status;
 sortSelect.value = query.sort;
 
+// Only the newest request may update the page, so slow responses to earlier
+// filters cannot overwrite later ones.
+let latestRequest = 0;
+
 async function loadOrders(): Promise<void> {
+  const request = ++latestRequest;
   const api = createOrdersApi();
   try {
     let page = await api.listOrders(query, ORDERS_PER_PAGE);
@@ -46,6 +52,7 @@ async function loadOrders(): Promise<void> {
         ORDERS_PER_PAGE,
       );
     }
+    if (request !== latestRequest) return;
     total.textContent = renderOrdersTotal(
       page.total,
       Boolean(query.search || query.status),
@@ -56,6 +63,7 @@ async function loadOrders(): Promise<void> {
       page: page.page,
     });
   } catch (error) {
+    if (request !== latestRequest) return;
     total.hidden = true;
     if (error instanceof SessionExpiredError) {
       window.location.assign(loginRedirectFor(window.location));
@@ -71,5 +79,13 @@ async function loadOrders(): Promise<void> {
     );
   }
 }
+
+attachLiveFilter(
+  getElement<HTMLFormElement>('form[role="search"]'),
+  (params) => {
+    query = readOrderQuery(params);
+    void loadOrders();
+  },
+);
 
 void loadOrders();

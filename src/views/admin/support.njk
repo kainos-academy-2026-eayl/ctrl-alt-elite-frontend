@@ -3,15 +3,15 @@
 {% block content %}
 <header class="admin-page-header">
   <h1>Support Tickets</h1>
-  <p class="admin-subtitle" data-total-tickets hidden></p>
+  <p class="admin-subtitle" data-total-tickets aria-live="polite" hidden></p>
 </header>
 
-<form class="customer-toolbar" action="/admin/support" method="get" role="search">
-  <div class="customer-field customer-field-search">
+<form class="admin-toolbar" action="/admin/support" method="get" role="search">
+  <div class="admin-filter admin-filter-search">
     <label for="ticket-search">Search by ticket ID, customer or subject</label>
     <input id="ticket-search" name="q" type="search" maxlength="200" autocomplete="off" />
   </div>
-  <div class="customer-field">
+  <div class="admin-filter">
     <label for="ticket-status-filter">Status</label>
     <select id="ticket-status-filter" name="status">
       <option value="">All statuses</option>
@@ -20,7 +20,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="customer-field">
+  <div class="admin-filter">
     <label for="ticket-category-filter">Category</label>
     <select id="ticket-category-filter" name="category">
       <option value="">All categories</option>
@@ -32,7 +32,7 @@
   <button class="customer-button" type="submit">Apply</button>
 </form>
 
-<div data-tickets-results aria-live="polite">
+<div data-tickets-results>
   <p class="admin-empty">Loading tickets&hellip;</p>
 </div>
 <noscript><p class="admin-empty">JavaScript is required to load tickets.</p></noscript>

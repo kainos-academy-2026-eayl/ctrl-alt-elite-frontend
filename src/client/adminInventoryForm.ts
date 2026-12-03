@@ -54,7 +54,7 @@ function mountForm(existing: Product | undefined, categories: string[]): void {
     : emptyProductForm();
   const title = existing ? 'Edit product' : 'Add product';
   const heading = `<header class="admin-page-header"><h1>${existing ? 'Edit product' : 'Add product'}</h1></header>`;
-  page.innerHTML = `${heading}<div class="customer-manage"><section class="admin-card" aria-label="${title}">${renderProductForm(values, existing, categories)}</section>${existing ? renderDeleteSection(existing) : ''}</div>`;
+  page.innerHTML = `${heading}<div class="admin-detail-grid"><section class="admin-card" aria-label="${title}">${renderProductForm(values, existing, categories)}</section>${existing ? renderDeleteSection(existing) : ''}</div>`;
 
   const form = getElement<HTMLFormElement>('[data-product-form]');
   const save = getElement<HTMLButtonElement>('[data-product-save]');
