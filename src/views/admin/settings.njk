@@ -93,7 +93,7 @@
       <li>
         <label class="admin-switch" for="widget-{{ widget.id }}">
           <span>{{ widget.label }}</span>
-          <input id="widget-{{ widget.id }}" type="checkbox" checked data-widget-toggle="{{ widget.id }}" />
+          <input id="widget-{{ widget.id }}" type="checkbox" role="switch" checked data-widget-toggle="{{ widget.id }}" />
         </label>
       </li>
       {% endfor %}

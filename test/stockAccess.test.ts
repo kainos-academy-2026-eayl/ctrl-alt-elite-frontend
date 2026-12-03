@@ -494,10 +494,15 @@ describe('inventory management access', () => {
       const html = await (await get('/admin/stock', token)).text();
       const nav = navOf(html);
       assert.deepEqual(
-        [...nav.matchAll(/>([^<]+)<\/a>/g)].map((match) => match[1]),
+        [...nav.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map(
+          (match) => match[1],
+        ),
         ['Inventory Dashboard', 'Inventory', 'Settings'],
       );
-      assert.match(nav, /aria-current="page"[^>]*>Inventory</);
+      assert.match(
+        nav,
+        /aria-current="page"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>Inventory</,
+      );
 
       const menu = menuOf(html);
       assert.match(menu, /href="\/profile">My Profile</);
@@ -511,7 +516,10 @@ describe('inventory management access', () => {
       assert.match(html, /admin-profile-role">Inventory Manager</);
       assert.match(html, /System Information/);
       assert.doesNotMatch(html, /Dashboard Preferences|data-widget-toggle/);
-      assert.match(navOf(html), /aria-current="page"[^>]*>Settings</);
+      assert.match(
+        navOf(html),
+        /aria-current="page"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>Settings</,
+      );
     });
 
     it('marks only the dashboard as current on the dashboard page', async () => {
@@ -519,7 +527,10 @@ describe('inventory management access', () => {
         await (await get('/admin/stock/dashboard', token)).text(),
       );
       assert.equal((nav.match(/aria-current="page"/g) ?? []).length, 1);
-      assert.match(nav, /aria-current="page"[^>]*>Inventory Dashboard</);
+      assert.match(
+        nav,
+        /aria-current="page"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>Inventory Dashboard</,
+      );
     });
 
     it('blocks a role the backend cannot confirm as staff', async () => {
@@ -561,10 +572,13 @@ describe('inventory management access', () => {
         'Reports',
         'Settings',
       ]) {
-        assert.ok(nav.includes(`>${label}</a>`), label);
+        assert.ok(nav.includes(`<span>${label}</span></a>`), label);
       }
       assert.doesNotMatch(nav, /Inventory Dashboard/);
-      assert.match(nav, /aria-current="page"[^>]*>Inventory</);
+      assert.match(
+        nav,
+        /aria-current="page"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>Inventory</,
+      );
     });
 
     it('still offers the way back to the homepage', async () => {

@@ -3,15 +3,15 @@
 {% block content %}
 <header class="admin-page-header">
   <h1>Orders</h1>
-  <p class="admin-subtitle" data-total-orders hidden></p>
+  <p class="admin-subtitle" data-total-orders aria-live="polite" hidden></p>
 </header>
 
-<form class="customer-toolbar" action="/admin/orders" method="get" role="search">
-  <div class="customer-field customer-field-search">
+<form class="admin-toolbar" action="/admin/orders" method="get" role="search">
+  <div class="admin-filter admin-filter-search">
     <label for="order-search">Search by customer or order reference</label>
     <input id="order-search" name="q" type="search" maxlength="200" autocomplete="off" />
   </div>
-  <div class="customer-field">
+  <div class="admin-filter">
     <label for="order-status">Status</label>
     <select id="order-status" name="status">
       <option value="">All statuses</option>
@@ -20,7 +20,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="customer-field">
+  <div class="admin-filter">
     <label for="order-sort">Sort by</label>
     <select id="order-sort" name="sort">
       {% for option in sortOptions %}
@@ -31,7 +31,7 @@
   <button class="customer-button" type="submit">Apply</button>
 </form>
 
-<div data-orders-results aria-live="polite">
+<div data-orders-results>
   <p class="admin-empty">Loading orders&hellip;</p>
 </div>
 <noscript><p class="admin-empty">JavaScript is required to load orders.</p></noscript>

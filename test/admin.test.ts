@@ -227,9 +227,7 @@ describe('admin portal pages', () => {
         'Manage Customers',
         'Inventory Management',
         'Notifications',
-        'No active notifications',
         'Recent Activity',
-        'No recent activity available',
         'System Status',
         'Database Connection',
         'Backend Service',
@@ -247,8 +245,8 @@ describe('admin portal pages', () => {
       assert.equal(status, 200);
       assert.match(
         html,
-        /data-summary-card="Customers">0</,
-        'Customers card should default to a placeholder',
+        /data-summary-card="Customers"><span class="admin-skeleton/,
+        'Customers card should show a loading placeholder',
       );
     });
 

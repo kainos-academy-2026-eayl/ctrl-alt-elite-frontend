@@ -38,22 +38,22 @@ export function renderInventoryCount(matching: number, total: number): string {
 export function renderInventoryEmpty(hasFilters: boolean): string {
   const message = hasFilters
     ? `<p class="admin-empty">No products match your search or filter.</p><p><a href="${INVENTORY_PATH}">Clear search and filter</a></p>`
-    : `<p class="admin-empty">There are no products yet.</p><p><a class="admin-action customer-state-action" href="${INVENTORY_PATH}/new">Add your first product</a></p>`;
-  return `<section class="admin-card customer-state" aria-labelledby="inventory-empty-heading"><h2 id="inventory-empty-heading">No products found</h2>${message}</section>`;
+    : `<p class="admin-empty">There are no products yet.</p><p><a class="admin-action admin-state-action" href="${INVENTORY_PATH}/new">Add your first product</a></p>`;
+  return `<section class="admin-card admin-state" aria-labelledby="inventory-empty-heading"><h2 id="inventory-empty-heading">No products found</h2>${message}</section>`;
 }
 
 export function renderInventoryError(retryUrl: string): string {
-  return `<section class="admin-card customer-state" role="alert" aria-labelledby="inventory-error-heading"><h2 id="inventory-error-heading">Unable to load products</h2><p class="admin-empty">Something went wrong while loading the inventory. Please try again.</p><p><a class="admin-action customer-state-action" href="${escapeHtml(retryUrl)}">Try again</a></p></section>`;
+  return `<section class="admin-card admin-state" role="alert" aria-labelledby="inventory-error-heading"><h2 id="inventory-error-heading">Unable to load products</h2><p class="admin-empty">Something went wrong while loading the inventory. Please try again.</p><p><a class="admin-action admin-state-action" href="${escapeHtml(retryUrl)}">Try again</a></p></section>`;
 }
 
 export function renderInventoryList(products: Product[]): string {
   const rows = products
     .map((product) => {
       const name = escapeHtml(product.name);
-      return `<tr><td data-label="Image">${renderThumbnail(product)}</td><td data-label="Name"><a href="${productHref(product)}">${name}</a></td><td data-label="Category">${escapeHtml(product.category)}</td><td data-label="Price">${escapeHtml(formatPrice(product.price))}</td><td data-label="Stock">${renderStockBadge(product.stock)}</td><td data-label="Actions"><div class="inventory-actions"><a class="customer-button customer-button-secondary" href="${productHref(product)}" aria-label="Edit ${name}">Edit</a><button class="customer-button customer-button-danger" type="button" data-delete-product="${escapeHtml(product.id)}" data-product-name="${name}" aria-label="Delete ${name}">Delete</button></div></td></tr>`;
+      return `<tr><td data-label="Image">${renderThumbnail(product)}</td><td data-label="Name"><a href="${productHref(product)}">${name}</a></td><td data-label="Category">${escapeHtml(product.category)}</td><td data-label="Price" class="is-num">${escapeHtml(formatPrice(product.price))}</td><td data-label="Stock">${renderStockBadge(product.stock)}</td><td data-label="Actions"><div class="inventory-actions"><a class="customer-button customer-button-secondary" href="${productHref(product)}" aria-label="Edit ${name}">Edit</a><button class="customer-button customer-button-secondary admin-button-danger" type="button" data-delete-product="${escapeHtml(product.id)}" data-product-name="${name}" aria-label="Delete ${name}">Delete</button></div></td></tr>`;
     })
     .join('');
-  return `<div class="admin-card customer-table-card"><table class="customer-table"><caption class="visually-hidden">Products</caption><thead><tr><th scope="col">Image</th><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col">Stock</th><th scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="admin-card admin-table-card"><table class="admin-table"><caption class="visually-hidden">Products</caption><thead><tr><th scope="col">Image</th><th scope="col">Name</th><th scope="col">Category</th><th scope="col" class="is-num">Price</th><th scope="col">Stock</th><th scope="col">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 export function renderCategoryOptions(
@@ -108,9 +108,9 @@ ${field('image', 'Image', `${preview}<input id="image" name="image" type="file" 
 }
 
 export function renderDeleteSection(product: Product): string {
-  return `<section class="admin-card" aria-labelledby="delete-heading"><h2 id="delete-heading">Delete product</h2><p class="admin-empty">Deleting <strong>${escapeHtml(product.name)}</strong> removes it from the shop and from any customer baskets. This cannot be undone.</p><p class="admin-error" role="alert" hidden data-delete-error></p><button class="customer-button customer-button-danger" type="button" data-delete-product="${escapeHtml(product.id)}" data-product-name="${escapeHtml(product.name)}">Delete product</button></section>`;
+  return `<section class="admin-card" aria-labelledby="delete-heading"><h2 id="delete-heading">Delete product</h2><p class="admin-empty">Deleting <strong>${escapeHtml(product.name)}</strong> removes it from the shop and from any customer baskets. This cannot be undone.</p><p class="admin-error" role="alert" hidden data-delete-error></p><button class="customer-button customer-button-secondary admin-button-danger" type="button" data-delete-product="${escapeHtml(product.id)}" data-product-name="${escapeHtml(product.name)}">Delete product</button></section>`;
 }
 
 export function renderInventoryMessage(title: string, message: string): string {
-  return `<header class="admin-page-header"><h1>Product</h1></header><section class="admin-card customer-state" role="alert" aria-labelledby="product-message-heading"><h2 id="product-message-heading">${escapeHtml(title)}</h2><p class="admin-empty">${escapeHtml(message)}</p><p><a href="${INVENTORY_PATH}">Back to inventory</a></p></section>`;
+  return `<header class="admin-page-header"><h1>Product</h1></header><section class="admin-card admin-state" role="alert" aria-labelledby="product-message-heading"><h2 id="product-message-heading">${escapeHtml(title)}</h2><p class="admin-empty">${escapeHtml(message)}</p><p><a href="${INVENTORY_PATH}">Back to inventory</a></p></section>`;
 }

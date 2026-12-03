@@ -3,6 +3,7 @@ import { describe, it, vi } from 'vitest';
 import {
   buildNotifications,
   buildSystemStatus,
+  formatRelativeDay,
   loadDashboardCustomerData,
   loadDashboardOrderData,
   loadProductCount,
@@ -264,5 +265,18 @@ describe('dashboard rendering', () => {
     assert.match(status, /Database Connection/);
     assert.match(status, /admin-status-badge is-ok">Connected/);
     assert.match(status, /admin-status-badge">Status unavailable/);
+  });
+
+  it('describes the last week relatively and older dates in full', () => {
+    const now = new Date(2026, 11, 3, 15, 30);
+    assert.equal(formatRelativeDay('2026-12-03', now), 'today');
+    assert.equal(formatRelativeDay('2026-12-02', now), 'yesterday');
+    assert.equal(formatRelativeDay('2026-11-28', now), '5 days ago');
+    assert.equal(formatRelativeDay('2026-11-20', now), '20 Nov 2026');
+    const html = renderActivity(
+      [{ ...customer, registrationDate: '2026-12-02' }],
+      now,
+    );
+    assert.match(html, /title="2 Dec 2026">yesterday<\/time>/);
   });
 });

@@ -9,6 +9,11 @@
   box-sizing: border-box;
 }
 
+/* Form fields do not inherit the page font by default. */
+:where(input, select, textarea, button) {
+  font-family: inherit;
+}
+
 /* Plain links only: :where() keeps these weaker than any component class. */
 :where(a) {
   color: var(--cae-accent);

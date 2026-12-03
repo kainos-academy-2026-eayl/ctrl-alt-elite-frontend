@@ -433,7 +433,7 @@ describe('admin support pages', () => {
     const html = await (await fetch(`${base}/admin/support`, admin)).text();
     assert.match(
       html,
-      /class="admin-nav-link is-active" href="\/admin\/support"\s+aria-current="page" >Support Tickets/,
+      /class="admin-nav-link is-active" href="\/admin\/support"\s+aria-current="page" >[\s\S]*?<span>Support Tickets<\/span>/,
     );
     const dashboard = await (await fetch(`${base}/admin`, admin)).text();
     assert.match(dashboard, /href="\/admin\/support"/);

@@ -36,6 +36,7 @@ function inLocale<T>(
       productText: new Map(),
       currentPath: '/',
       widgetPosition: 'bottom-right',
+      theme: 'system',
     },
     run,
   );
@@ -240,6 +241,7 @@ describe('language, currency and the accessibility menu (no JavaScript)', () => 
         lang: 'ga',
         currency: 'EUR',
         position: 'top-left',
+        theme: 'dark',
         returnTo: '/search?q=cap',
       }),
     });
@@ -249,6 +251,7 @@ describe('language, currency and the accessibility menu (no JavaScript)', () => 
     assert.match(cookies, /^lang=ga;.*HttpOnly/m);
     assert.match(cookies, /^currency=EUR;.*HttpOnly/m);
     assert.match(cookies, /^a11y_position=top-left;.*HttpOnly/m);
+    assert.match(cookies, /^theme=dark;.*HttpOnly/m);
   });
 
   it('ignores unknown values and never redirects to another site', async () => {
@@ -263,11 +266,26 @@ describe('language, currency and the accessibility menu (no JavaScript)', () => 
         lang: 'xx',
         currency: 'USD',
         position: 'middle',
+        theme: 'purple',
         returnTo: 'https://evil.example',
       }),
     });
     assert.equal(res.headers.get('location'), '/');
     assert.deepEqual(res.headers.getSetCookie(), []);
+  });
+
+  it('returns the header dark mode button to the page it was pressed on', async () => {
+    const res = await fetchFrontend(`${base}/preferences`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        origin: base,
+        referer: `${base}/products?category=Hats`,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ theme: 'light' }),
+    });
+    assert.equal(res.headers.get('location'), '/products?category=Hats');
   });
 
   it('rejects preference changes from other sites', async () => {
@@ -280,6 +298,22 @@ describe('language, currency and the accessibility menu (no JavaScript)', () => 
       body: new URLSearchParams({ lang: 'fr' }),
     });
     assert.equal(res.status, 403);
+  });
+
+  it('renders the saved colour theme, or follows the device by default', async () => {
+    const dark = await (await search('theme=dark')).text();
+    assert.match(dark, /<html lang="en" data-theme="dark">/);
+    assert.match(dark, /<meta name="color-scheme" content="dark" \/>/);
+    assert.match(dark, /<option value="dark" selected>Dark<\/option>/);
+    assert.match(dark, /aria-pressed="true" data-theme-toggle>/);
+
+    const device = await (await search('')).text();
+    assert.match(device, /<html lang="en">/);
+    assert.match(device, /<meta name="color-scheme" content="light dark" \/>/);
+    assert.match(
+      device,
+      /<option value="system" selected>Match device<\/option>/,
+    );
   });
 
   it('puts the menu in the saved corner', async () => {
