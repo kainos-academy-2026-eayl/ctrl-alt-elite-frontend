@@ -149,6 +149,11 @@
   margin-bottom: 0.6rem;
 }
 
+.checkout-option-hint {
+  display: block;
+  color: var(--cae-muted);
+}
+
 .checkout-radio input {
   flex-shrink: 0;
   width: 1.25rem;

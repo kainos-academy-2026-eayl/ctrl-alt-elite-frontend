@@ -16,6 +16,7 @@ export const CHECKOUT_FIELDS = [
   'addressLine2',
   'town',
   'deliveryOption',
+  'paymentMethod',
 ] as const;
 
 export type CheckoutField = (typeof CHECKOUT_FIELDS)[number];
@@ -69,6 +70,7 @@ const MAX_LENGTHS: Record<CheckoutField, number> = {
   addressLine2: 100,
   town: 60,
   deliveryOption: 20,
+  paymentMethod: 10,
 };
 
 // The same pattern the backend's validator (zod) uses, so both agree.
@@ -219,6 +221,24 @@ export function validateDelivery(
         {
           field: 'deliveryOption',
           message: t('checkout.error.delivery'),
+        },
+      ];
+}
+
+/**
+ * Checks step 3: the payment method is one the backend offers. Pages with
+ * only credit have no choice to post, so a missing one means credit.
+ */
+export function validatePaymentMethod(
+  values: CheckoutValues,
+  methods: readonly string[],
+): CheckoutFieldError[] {
+  return methods.includes(values.paymentMethod || 'credit')
+    ? []
+    : [
+        {
+          field: 'paymentMethod',
+          message: t('checkout.error.paymentMethod'),
         },
       ];
 }

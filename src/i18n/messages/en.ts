@@ -273,6 +273,18 @@ const en = {
   'checkout.chargedInPounds':
     'Amounts below are in pounds (£), the currency you are charged in.',
   'checkout.creditBalance': 'Credit balance',
+  'checkout.paymentMethod': 'How would you like to pay?',
+  'checkout.payByCredit': 'Credit balance',
+  'checkout.payByCreditHint':
+    'You have {balance}. Balance after this order: {after}.',
+  'checkout.payByCreditTooLow':
+    'You have {balance}, which is not enough for this order.',
+  'checkout.payByCard': 'Debit or credit card',
+  'checkout.payByCardHint':
+    'You will pay on a secure Stripe page, then come back here.',
+  'checkout.error.paymentMethod': 'Choose how you would like to pay',
+  'checkout.paymentNotCompleted':
+    'Your card payment was not completed, so you have not been charged. Your basket has been kept.',
   'checkout.items': 'Items',
   'checkout.orderTotal': 'Order total',
   'checkout.balanceAfter': 'Balance after this order',
@@ -330,6 +342,13 @@ const en = {
   'confirmation.yourOrder': 'Your order',
   'confirmation.caption': 'Items in your order',
   'confirmation.paidFromCredit': 'Paid from credit',
+  'confirmation.paidByCard': 'Paid by card',
+  'confirmation.pendingHeading': 'Order received',
+  'confirmation.pending':
+    'We are waiting for your card payment to be confirmed. This usually only takes a moment.',
+  'confirmation.cancelledHeading': 'Payment not completed',
+  'confirmation.cancelled':
+    'This order was cancelled because the card payment was not completed. You have not been charged.',
   'confirmation.remainingCredit': 'Remaining credit balance',
   'confirmation.deliveryDetails': 'Delivery details',
   'confirmation.continue': 'Continue shopping',

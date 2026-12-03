@@ -1,4 +1,5 @@
 export const ORDER_STATUSES = [
+  { value: 'AWAITING_PAYMENT', label: 'Awaiting payment' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'PROCESSING', label: 'Processing' },
   { value: 'SHIPPED', label: 'Shipped' },

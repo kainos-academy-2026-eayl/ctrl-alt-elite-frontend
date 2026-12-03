@@ -15,6 +15,7 @@ import {
 } from '../src/util/adminOrdersApi';
 import {
   renderOrderDetail,
+  renderOrderStatusBadge,
   renderOrdersResults,
   renderOrdersTotal,
 } from '../src/util/adminOrderViews';
@@ -72,6 +73,13 @@ function jsonResponse(status: number, body: unknown): typeof fetch {
 }
 
 describe('admin order helpers', () => {
+  it('renders awaiting payment with the warning badge', () => {
+    const badge = renderOrderStatusBadge('AWAITING_PAYMENT');
+    assert.match(badge, /stock-badge tone-warning/);
+    assert.match(badge, /Awaiting payment/);
+    assert.match(badge, /…/);
+  });
+
   it('labels filtered counts as matching orders', () => {
     assert.equal(renderOrdersTotal(0), 'Total Orders: 0');
     assert.equal(renderOrdersTotal(0, true), 'Matching Orders: 0');

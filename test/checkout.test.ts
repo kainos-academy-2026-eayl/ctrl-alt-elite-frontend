@@ -70,6 +70,7 @@ function fakePostcodesIo(req: Request): Response {
 const TEST_JWT_SECRET = 'test-only-profile-secret-with-at-least-32-bytes';
 const ORDER_ID = 'dcfea2c5-bd8f-4297-91dd-7f791e7e07e3';
 const TOKEN = 'customer.jwt.token';
+const STRIPE_URL = 'https://checkout.stripe.com/c/pay/cs_test_123';
 
 const DETAILS = {
   firstName: 'Sam',
@@ -96,11 +97,15 @@ const DELIVERY_OPTIONS = [
   pricePence,
 }));
 
-function orderResult(creditBalancePence: number) {
+function orderResult(
+  creditBalancePence: number,
+  card: { status: string } | null = null,
+) {
   return {
     order: {
       id: ORDER_ID,
-      status: 'PENDING',
+      status: card?.status ?? 'PENDING',
+      ...(card ? { paymentMethod: 'card' } : {}),
       createdAt: '2026-11-04T10:08:00.000Z',
       items: [
         {
@@ -148,6 +153,10 @@ interface FakeBackend {
   /** Holds POST /api/orders open until released, to test double submits. */
   holdOrders: Promise<void> | null;
   isPostcodesDown: boolean;
+  paymentMethods: string[];
+  /** The status of the card order after Stripe; null for a credit order. */
+  cardOrderStatus: string | null;
+  paymentRequests: string[];
 }
 
 let backend: FakeBackend;
@@ -180,6 +189,9 @@ function resetBackend(): void {
     orders: [],
     holdOrders: null,
     isPostcodesDown: false,
+    paymentMethods: ['credit'],
+    cardOrderStatus: null,
+    paymentRequests: [],
   };
 }
 
@@ -205,6 +217,9 @@ async function handleBackend(req: Request): Promise<Response> {
   }
   if (pathname === '/api/delivery-options') {
     return Response.json({ deliveryOptions: DELIVERY_OPTIONS });
+  }
+  if (pathname === '/api/payment-methods') {
+    return Response.json({ paymentMethods: backend.paymentMethods });
   }
   if (pathname === '/api/auth/login') {
     return Response.json({
@@ -250,7 +265,8 @@ async function handleBackend(req: Request): Promise<Response> {
     });
   }
   if (pathname === '/api/orders' && req.method === 'POST') {
-    backend.orders.push((await req.json()) as PlaceOrderRequestDto);
+    const order = (await req.json()) as PlaceOrderRequestDto;
+    backend.orders.push(order);
     await backend.holdOrders;
     if (backend.orderStatus !== 201) {
       return Response.json(
@@ -258,10 +274,33 @@ async function handleBackend(req: Request): Promise<Response> {
         { status: backend.orderStatus },
       );
     }
+    if (order.paymentMethod === 'card') {
+      return Response.json(
+        {
+          ...orderResult(50000, { status: 'AWAITING_PAYMENT' }),
+          checkoutUrl: STRIPE_URL,
+        },
+        { status: 201 },
+      );
+    }
     return Response.json(orderResult(44503), { status: 201 });
   }
+  if (
+    req.method === 'POST' &&
+    (pathname === `/api/orders/${ORDER_ID}/payment/refresh` ||
+      pathname === `/api/orders/${ORDER_ID}/payment/cancel`)
+  ) {
+    backend.paymentRequests.push(pathname.split('/').pop() ?? '');
+    return Response.json(
+      orderResult(50000, { status: backend.cardOrderStatus ?? 'PENDING' }),
+    );
+  }
   if (pathname === `/api/orders/${ORDER_ID}`) {
-    return Response.json(orderResult(44503));
+    return Response.json(
+      backend.cardOrderStatus
+        ? orderResult(50000, { status: backend.cardOrderStatus })
+        : orderResult(44503),
+    );
   }
   if (pathname.startsWith('/api/orders/')) {
     return Response.json({ message: 'Order not found.' }, { status: 404 });
@@ -1152,6 +1191,145 @@ describe('checkout (server-rendered, no JavaScript)', () => {
     );
     assert.doesNotMatch(unavailableHtml, /class="profile-credit-amount"/);
     assert.match(unavailableHtml, /name="firstName" value="Sam"/);
+  });
+
+  describe('paying by card with Stripe', () => {
+    const PAYMENT_FORM = {
+      ...DETAILS,
+      deliveryOption: 'express',
+      confirmedTotalPence: '5497',
+      action: 'place-order',
+    };
+
+    beforeEach(() => {
+      backend.paymentMethods = ['credit', 'card'];
+    });
+
+    function getReturn(outcome: string, orderId: string = ORDER_ID) {
+      return fetchFrontend(
+        `${base}/checkout/payment/${outcome}?orderId=${orderId}`,
+        { redirect: 'manual', headers: { cookie: CUSTOMER_COOKIES } },
+      );
+    }
+
+    it('offers credit or card, choosing card when the credit is too low', async () => {
+      const form = {
+        ...DETAILS,
+        deliveryOption: 'express',
+        action: 'continue-to-payment',
+      };
+      const html = await (await postCheckout(form)).text();
+      assert.match(html, /How would you like to pay\?/);
+      assert.match(html, /value="credit" checked \/>/);
+      assert.match(html, /Balance after this order: £445\.03\./);
+      assert.doesNotMatch(html, /<dt>Credit balance<\/dt>/);
+
+      backend.creditBalancePence = 1000;
+      const poor = await (await postCheckout(form)).text();
+      assert.match(poor, /value="credit" disabled \/>/);
+      assert.match(poor, /value="card" checked \/>/);
+      assert.match(poor, /value="place-order">Checkout<\/button>/);
+    });
+
+    it('places a card order and sends the customer to Stripe, keeping the basket', async () => {
+      const res = await postCheckout({
+        ...PAYMENT_FORM,
+        paymentMethod: 'card',
+      });
+      assert.equal(res.status, 303);
+      assert.equal(res.headers.get('location'), STRIPE_URL);
+      assert.doesNotMatch(res.headers.getSetCookie().join('\n'), /basket_id=/);
+      assert.equal(backend.orders[0]?.paymentMethod, 'card');
+
+      // Coming back to checkout starts again instead of showing the order.
+      const again = await getCheckout();
+      assert.equal(again.status, 200);
+    });
+
+    it('sends a double-clicked card checkout to the same Stripe page', async () => {
+      const form = { ...PAYMENT_FORM, paymentMethod: 'card' };
+      const first = await postCheckout(form);
+      const second = await postCheckout(form);
+      assert.equal(first.headers.get('location'), STRIPE_URL);
+      assert.equal(second.headers.get('location'), STRIPE_URL);
+      assert.equal(backend.orders.length, 1);
+    });
+
+    it('only accepts card when the backend offers it', async () => {
+      backend.paymentMethods = ['credit'];
+      const res = await postCheckout({
+        ...PAYMENT_FORM,
+        paymentMethod: 'card',
+      });
+      assert.equal(res.status, 400);
+      assert.match(await res.text(), /Choose how you would like to pay/);
+      assert.equal(backend.orders.length, 0);
+    });
+
+    it('confirms a paid card order when Stripe sends the customer back', async () => {
+      const res = await getReturn('complete');
+      assert.equal(res.status, 303);
+      assert.equal(
+        res.headers.get('location'),
+        `/checkout/confirmation/${ORDER_ID}`,
+      );
+      assert.match(res.headers.getSetCookie().join('\n'), /^basket_id=;/m);
+      assert.deepEqual(backend.paymentRequests, ['refresh']);
+
+      backend.cardOrderStatus = 'PENDING';
+      const html = await (
+        await fetchFrontend(`${base}/checkout/confirmation/${ORDER_ID}`, {
+          headers: { cookie: LOGIN_COOKIES },
+        })
+      ).text();
+      assert.match(html, /Order confirmed/);
+      assert.match(html, /<dt>Paid by card<\/dt><dd>£54\.97<\/dd>/);
+      assert.doesNotMatch(html, /Remaining credit balance/);
+    });
+
+    it('says when a card payment is still being confirmed', async () => {
+      backend.cardOrderStatus = 'AWAITING_PAYMENT';
+      const res = await getReturn('complete');
+      assert.equal(res.status, 303);
+      const html = await (
+        await fetchFrontend(`${base}${res.headers.get('location')}`, {
+          headers: { cookie: LOGIN_COOKIES },
+        })
+      ).text();
+      assert.match(html, /Order received/);
+      assert.match(html, /waiting for your card payment to be confirmed/);
+      assert.match(html, /<dt>Order total<\/dt><dd>£54\.97<\/dd>/);
+    });
+
+    it('cancels the unpaid order and returns to the kept basket', async () => {
+      backend.cardOrderStatus = 'CANCELLED';
+      const res = await getReturn('cancelled');
+      assert.equal(res.status, 303);
+      assert.equal(res.headers.get('location'), '/basket');
+      const cookies = res.headers.getSetCookie().join('\n');
+      assert.doesNotMatch(cookies, /^basket_id=/m);
+      assert.match(
+        decodeURIComponent(cookies),
+        /basket_notice=.*Your card payment was not completed/,
+      );
+      assert.deepEqual(backend.paymentRequests, ['cancel']);
+    });
+
+    it('asks guests to log in and ignores made-up order ids', async () => {
+      const guest = await fetchFrontend(
+        `${base}/checkout/payment/complete?orderId=${ORDER_ID}`,
+        { redirect: 'manual', headers: { cookie: `basket_id=${BASKET_ID}` } },
+      );
+      assert.equal(guest.status, 303);
+      assert.equal(
+        guest.headers.get('location'),
+        `/login?returnTo=${encodeURIComponent(`/checkout/payment/complete?orderId=${ORDER_ID}`)}`,
+      );
+
+      const madeUp = await getReturn('complete', '../account');
+      assert.equal(madeUp.status, 404);
+      assert.deepEqual(backend.paymentRequests, []);
+    });
   });
 
   it('returns to checkout after logging in, but never to another site', async () => {

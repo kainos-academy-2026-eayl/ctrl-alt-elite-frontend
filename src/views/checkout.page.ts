@@ -1,8 +1,10 @@
 import type { BasketResponseDto } from '../dtos/basketDto';
-import type {
-  AccountDto,
-  DeliveryOptionDto,
-  OrderResultDto,
+import {
+  type AccountDto,
+  AWAITING_PAYMENT,
+  type DeliveryOptionDto,
+  type OrderResultDto,
+  type PaymentMethod,
 } from '../dtos/checkoutDto';
 import { currentPreferences } from '../i18n/context';
 import { intlLocale } from '../i18n/locales';
@@ -119,6 +121,11 @@ export interface CheckoutPage {
     total: string;
     balanceAfter: string;
     canAfford: boolean;
+    /** Card is offered only when the backend has Stripe set up. */
+    cardAvailable: boolean;
+    /** The pre-selected payment method. */
+    method: PaymentMethod;
+    canSubmit: boolean;
     /** Sent back with Checkout, so a changed basket is never charged unseen. */
     totalPence: number;
   } | null;
@@ -136,7 +143,20 @@ export interface CheckoutPageInput {
   orderOutcomeUnknown?: boolean;
   addresses?: readonly LookedUpAddress[];
   deliveryOptions?: readonly DeliveryOptionDto[];
+  /** The ways to pay; credit only when not given. */
+  paymentMethods?: readonly PaymentMethod[];
   now: Date;
+}
+
+/** Keeps the customer's choice, else picks a method that can pay the total. */
+function choosePaymentMethod(
+  chosen: string,
+  cardAvailable: boolean,
+  canAfford: boolean,
+): PaymentMethod {
+  if (!cardAvailable) return 'credit';
+  if (chosen === 'card' || (chosen === 'credit' && canAfford)) return chosen;
+  return canAfford ? 'credit' : 'card';
 }
 
 function toDeliveryView(
@@ -174,6 +194,7 @@ export function buildCheckoutPage({
   orderOutcomeUnknown = false,
   addresses = [],
   deliveryOptions = [],
+  paymentMethods = ['credit'],
   now,
 }: CheckoutPageInput): CheckoutPage {
   // The form always starts empty; nothing is filled in from the account.
@@ -186,6 +207,8 @@ export function buildCheckoutPage({
   const isPayment = step === 'payment' && delivery !== undefined;
   const totalPence = basket.totalPence + (delivery?.pricePence ?? 0);
   const creditPence = account?.creditBalancePence ?? 0;
+  const canAfford = creditPence >= totalPence;
+  const cardAvailable = paymentMethods.includes('card');
 
   return {
     detailsSource,
@@ -240,7 +263,14 @@ export function buildCheckoutPage({
           deliveryPrice: formatPounds(delivery?.pricePence ?? 0),
           total: formatPounds(totalPence),
           balanceAfter: formatPounds(Math.max(creditPence - totalPence, 0)),
-          canAfford: creditPence >= totalPence,
+          canAfford,
+          cardAvailable,
+          method: choosePaymentMethod(
+            formValues.paymentMethod,
+            cardAvailable,
+            canAfford,
+          ),
+          canSubmit: canAfford || cardAvailable,
           totalPence,
         }
       : null,
@@ -263,6 +293,9 @@ export interface OrderConfirmationPage {
   deliveryPrice: string;
   total: string;
   creditBalance: string;
+  /** Card orders wait for Stripe; a card order that was never paid is cancelled. */
+  paymentState: 'paid' | 'pending' | 'cancelled';
+  paidByCard: boolean;
   delivery: { name: string; description: string } | null;
   contact: { name: string; email: string; phone: string };
   addressLines: string[];
@@ -278,6 +311,7 @@ export function buildOrderConfirmationPage({
   now: Date;
 }): OrderConfirmationPage {
   const { order } = result;
+  const paidByCard = order.paymentMethod === 'card';
   return {
     basketSummary: toBasketSummary(basket),
     currentYear: now.getFullYear(),
@@ -304,6 +338,13 @@ export function buildOrderConfirmationPage({
         : formatPounds(order.deliveryPricePence),
     total: formatPounds(order.totalPence),
     creditBalance: formatPounds(result.creditBalancePence),
+    paymentState:
+      order.status === AWAITING_PAYMENT
+        ? 'pending'
+        : paidByCard && order.status === 'CANCELLED'
+          ? 'cancelled'
+          : 'paid',
+    paidByCard,
     delivery: order.delivery ? translateDelivery(order.delivery) : null,
     contact: {
       name: `${order.customer.firstName} ${order.customer.lastName}`.trim(),

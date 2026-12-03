@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express';
 import type { BasketResponseDto } from '../dtos/basketDto';
-import type {
-  AccountDto,
-  DeliveryOptionDto,
-  OrderResultDto,
+import {
+  type AccountDto,
+  AWAITING_PAYMENT,
+  type DeliveryOptionDto,
+  type OrderResultDto,
+  type PaymentMethod,
 } from '../dtos/checkoutDto';
 import { t } from '../i18n/runtime';
 import { renderErrorPage } from '../middleware/errorHandler';
@@ -28,7 +30,11 @@ import {
   type ProfileService,
 } from '../services/profile-service';
 import { clearAuthCookie, readAuthCookie } from '../util/authCookie';
-import { clearBasketCookie, readBasketCookie } from '../util/basketCookie';
+import {
+  clearBasketCookie,
+  readBasketCookie,
+  setBasketNotice,
+} from '../util/basketCookie';
 import {
   type CheckoutFieldError,
   type CheckoutForm,
@@ -38,9 +44,11 @@ import {
   readCheckoutForm,
   validateDelivery,
   validateDetails,
+  validatePaymentMethod,
   validatePostcode,
 } from '../util/checkoutForm';
 import type { LoginSession } from '../util/loginSession';
+import { loginUrl } from '../util/returnPath';
 import {
   buildCheckoutPage,
   buildOrderConfirmationPage,
@@ -55,6 +63,11 @@ const CHOOSE_ADDRESS_MESSAGE = () => t('checkout.error.chooseAddress');
 const TOTAL_CHANGED_MESSAGE = () => t('checkout.totalChanged');
 // Long enough to catch a double-click or a refresh, short enough to forget.
 const RECENT_ORDER_MS = 10 * 60 * 1000;
+// A card order is reused only to absorb a double-click. After that, checking
+// out again places a new order, and the backend cancels the unpaid one.
+const RECENT_CARD_ORDER_MS = 5 * 1000;
+const ORDER_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Everything a checkout step needs to render, apart from the time. */
 type StepPage = Omit<CheckoutPageInput, 'now'> & { values: CheckoutValues };
@@ -71,7 +84,8 @@ type LoadedCheckout =
 
 /**
  * Handles the checkout steps and the order confirmation page. Customers must
- * be logged in, because orders are paid from their account's credit balance.
+ * be logged in, because orders are paid from their account's credit balance
+ * or by card on Stripe's hosted Checkout page, which then returns them here.
  * Every step is a normal form post, so checkout works without JavaScript.
  */
 export class CheckoutController {
@@ -220,6 +234,70 @@ export class CheckoutController {
       },
     );
   };
+
+  /** Stripe sends the customer here after a successful card payment. */
+  showPaymentComplete = (req: Request, res: Response): Promise<void> =>
+    this.returnFromStripe(req, res, 'complete');
+
+  /** Stripe sends the customer here if they leave Checkout without paying. */
+  showPaymentCancelled = (req: Request, res: Response): Promise<void> =>
+    this.returnFromStripe(req, res, 'cancelled');
+
+  private async returnFromStripe(
+    req: Request,
+    res: Response,
+    outcome: 'complete' | 'cancelled',
+  ): Promise<void> {
+    res.setHeader('Cache-Control', 'no-store');
+    const orderId = req.query.orderId;
+    if (typeof orderId !== 'string' || !ORDER_ID.test(orderId)) {
+      renderErrorPage(res, 404);
+      return;
+    }
+    const session = await this.loginSession.getAccount(req, res);
+    const token = readAuthCookie(req.headers.cookie);
+    if (!session || !token) {
+      res.redirect(303, loginUrl(req.originalUrl));
+      return;
+    }
+
+    let result: OrderResultDto;
+    try {
+      result =
+        outcome === 'complete'
+          ? await this.checkoutService.refreshPayment(token, orderId)
+          : await this.checkoutService.cancelPayment(token, orderId);
+    } catch (error) {
+      if (error instanceof CheckoutServiceError && error.isUnauthenticated) {
+        res.redirect(303, loginUrl(req.originalUrl));
+      } else if (error instanceof CheckoutServiceError && error.isNotFound) {
+        renderErrorPage(res, 404);
+      } else {
+        console.error('Unable to check the card payment:', error);
+        renderErrorPage(res, 503);
+      }
+      return;
+    }
+
+    const { status } = result.order;
+    // A cancelled return keeps the basket unless the payment went through.
+    const isUnpaid =
+      status === 'CANCELLED' ||
+      (outcome === 'cancelled' && status === AWAITING_PAYMENT);
+    if (isUnpaid) {
+      setBasketNotice(res, {
+        isError: true,
+        message: t('checkout.paymentNotCompleted'),
+      });
+      res.redirect(303, '/basket');
+      return;
+    }
+    clearBasketCookie(res);
+    res.redirect(
+      303,
+      `/checkout/confirmation/${encodeURIComponent(result.order.id)}`,
+    );
+  }
 
   private async findAddress(res: Response, page: StepPage): Promise<void> {
     const values = {
@@ -377,8 +455,21 @@ export class CheckoutController {
       });
       return;
     }
+    const paymentPage: StepPage = {
+      ...deliveryPage,
+      paymentMethods: await this.loadPaymentMethods(),
+      step: 'payment',
+    };
     if (form.action === 'continue-to-payment') {
-      this.render(res, 200, { ...deliveryPage, step: 'payment' });
+      this.render(res, 200, paymentPage);
+      return;
+    }
+    const paymentErrors = validatePaymentMethod(
+      values,
+      paymentPage.paymentMethods ?? [],
+    );
+    if (paymentErrors.length > 0) {
+      this.render(res, 400, { ...paymentPage, errors: paymentErrors });
       return;
     }
 
@@ -389,13 +480,22 @@ export class CheckoutController {
         ?.pricePence ?? 0;
     if (form.confirmedTotalPence !== page.basket.totalPence + deliveryPence) {
       this.render(res, 409, {
-        ...deliveryPage,
-        step: 'payment',
+        ...paymentPage,
         notice: TOTAL_CHANGED_MESSAGE(),
       });
       return;
     }
-    await this.placeOrder(res, { ...deliveryPage, step: 'payment' }, token);
+    await this.placeOrder(res, paymentPage, token);
+  }
+
+  /** Falls back to credit only if the backend cannot say whether card works. */
+  private async loadPaymentMethods(): Promise<PaymentMethod[]> {
+    try {
+      return await this.checkoutService.getPaymentMethods();
+    } catch (error) {
+      console.error('Unable to load the payment methods:', error);
+      return ['credit'];
+    }
   }
 
   private async placeOrder(
@@ -420,6 +520,11 @@ export class CheckoutController {
           orderOutcomeUnknown: true,
         });
       }
+      return;
+    }
+    if (result.checkoutUrl) {
+      // The basket is kept until Stripe confirms the payment.
+      res.redirect(303, result.checkoutUrl);
       return;
     }
     // The basket has been bought, so the next visit starts a new one.
@@ -456,13 +561,20 @@ export class CheckoutController {
         postcode: values.postcode,
       },
       deliveryOption: values.deliveryOption,
+      ...(values.paymentMethod === 'card'
+        ? { paymentMethod: 'card' as const }
+        : {}),
     });
     this.ordersByBasket.set(basket.id, order);
     order.then(
-      () => {
+      (result) => {
         setTimeout(
-          () => this.ordersByBasket.delete(basket.id),
-          RECENT_ORDER_MS,
+          () => {
+            if (this.ordersByBasket.get(basket.id) === order) {
+              this.ordersByBasket.delete(basket.id);
+            }
+          },
+          result.checkoutUrl ? RECENT_CARD_ORDER_MS : RECENT_ORDER_MS,
         ).unref();
       },
       (error: unknown) => {
@@ -488,11 +600,13 @@ export class CheckoutController {
     if (recentOrder) {
       try {
         const result = await recentOrder;
-        clearBasketCookie(res);
-        return {
-          kind: 'redirect',
-          location: `/checkout/confirmation/${encodeURIComponent(result.order.id)}`,
-        };
+        if (!result.checkoutUrl) {
+          clearBasketCookie(res);
+          return {
+            kind: 'redirect',
+            location: `/checkout/confirmation/${encodeURIComponent(result.order.id)}`,
+          };
+        }
       } catch (error) {
         if (
           !(error instanceof CheckoutServiceError) ||
