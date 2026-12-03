@@ -363,6 +363,10 @@ the login form, JSON for the API. Counts are kept in memory, so they reset on
 restart and are per replica. Behind Azure ingress, `TRUST_PROXY=true` is needed
 so the limit applies to each visitor's IP, not the proxy's.
 
+`RATE_LIMIT=false` switches both limits off. Only use it for automated test
+runs where every request comes from one IP, such as the Playwright CI job.
+Any value other than `true` or `false` stops the service at startup.
+
 ### Request logs and correlation ids
 
 Every request gets an `x-correlation-id` (a safe incoming one is reused) and

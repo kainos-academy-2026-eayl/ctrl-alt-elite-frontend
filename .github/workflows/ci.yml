@@ -354,6 +354,8 @@ jobs:
       BACKEND_ORIGIN: http://127.0.0.1:3001
       API_BASE_URL: http://127.0.0.1:3001
       FRONTEND_ORIGIN: http://127.0.0.1:3000
+      # Every test logs in from 127.0.0.1, which would exhaust the per-IP login limit.
+      RATE_LIMIT: 'false'
       JWT_SECRET: ci-only-secret-at-least-32-characters-long
       LOGIN_EMAIL: customer@example.invalid
       LOGIN_PASSWORD: Ci-test-password1!

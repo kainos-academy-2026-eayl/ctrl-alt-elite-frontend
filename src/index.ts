@@ -36,12 +36,21 @@ if (
   throw new Error('TRUST_PROXY must be true or false');
 }
 
+if (
+  process.env.RATE_LIMIT !== undefined &&
+  process.env.RATE_LIMIT !== 'true' &&
+  process.env.RATE_LIMIT !== 'false'
+) {
+  throw new Error('RATE_LIMIT must be true or false');
+}
+
 // Every backend call made while handling a request carries its correlation id.
 globalThis.fetch = createCorrelatedFetch(globalThis.fetch, BACKEND_ORIGIN);
 
 const app = createApp(BACKEND_ORIGIN, {
   jwtSecret: process.env.JWT_SECRET,
   trustProxy: process.env.TRUST_PROXY === 'true',
+  rateLimit: process.env.RATE_LIMIT !== 'false',
 });
 
 // Register new controllers / middleware here!
