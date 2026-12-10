@@ -178,27 +178,58 @@ jobs:
       - name: Display message
         run: echo "schweet"
 
-  # Reports known vulnerabilities in the image; findings do not block publishing.
-  scout:
-    name: Docker Scout vulnerability scan
-    needs: test
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+  gitleaks:
+    name: Gitleaks PR scan
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan PR commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact --log-opts="--diff-merges=first-parent $BASE_SHA..$HEAD_SHA"
+
+  # Reports known vulnerabilities in the image; findings do not block publishing.
+  trivy:
+    name: Trivy vulnerability scan
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out code
         uses: actions/checkout@v4
       - name: Build image
         run: docker build -t ctrl-alt-elite-frontend:${{ github.sha }} .
-      - name: Scan image with Docker Scout
-        uses: docker/scout-action@v1
+      # Pinned to the v0.36.0 commit SHA: trivy-action tags were hijacked in
+      # the March 2026 supply-chain attack, so tags alone are not trusted.
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          command: cves
-          image: local://ctrl-alt-elite-frontend:${{ github.sha }}
-          dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
-          write-comment: false
-          summary: true
-          exit-code: false
+          image-ref: ctrl-alt-elite-frontend:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+          output: trivy-report.txt
+      - name: Add Trivy report to job summary
+        if: always()
+        run: |
+          {
+            echo '## Trivy vulnerability scan'
+            echo '```'
+            cat trivy-report.txt 2>/dev/null || echo 'No report produced.'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # After checks pass on main, uploads the image to ACR with its commit SHA tag.
   # This stores the image in the registry; it does not deploy the application.
@@ -241,6 +272,7 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.action == 'labeled' &&
       github.event.label.name == 'publish-image' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -511,6 +543,7 @@ jobs:
           github.event_name == 'pull_request' &&
           github.event.action == 'labeled' &&
           github.event.label.name == 'publish-image' &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
           github.event.pull_request.head.repo.full_name == github.repository
         run: |
           docker save --output "$RUNNER_TEMP/pr-image.tar" \
