@@ -519,7 +519,7 @@ jobs:
             "ctrl-alt-elite-frontend:$GITHUB_SHA"
       - name: Upload PR image
         if: steps.save_pr_image.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pr-image
           path: ${{ runner.temp }}/pr-image.tar
