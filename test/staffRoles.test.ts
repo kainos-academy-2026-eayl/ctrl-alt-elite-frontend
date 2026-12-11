@@ -158,6 +158,18 @@ describe('role-based staff dashboards', () => {
   }
 
   describe('login routing', () => {
+    it('clears stale session cookies when the backend rejects staff access', async () => {
+      const res = await get(
+        '/admin',
+        'auth_token=revoked-token; ctrl_alt_elite_login=old-session',
+      );
+      assert.equal(res.status, 303);
+      assert.match(res.headers.get('location') ?? '', /^\/login/);
+      const cookies = res.headers.getSetCookie().join('; ');
+      assert.match(cookies, /auth_token=;/);
+      assert.match(cookies, /ctrl_alt_elite_login=;/);
+    });
+
     it('sends Customer Service staff to their own dashboard', async () => {
       const { res } = await login('cs@example.com');
       assert.equal(res.status, 303);

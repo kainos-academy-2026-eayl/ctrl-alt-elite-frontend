@@ -4,7 +4,12 @@ import { clearAuthCookie, setAuthCookie } from '../util/authCookie';
 import type { LoginSession } from '../util/loginSession';
 
 import { isAdminPath, safeReturnPath } from '../util/returnPath';
-import { landingPathForRole, normaliseRole, Role } from '../util/staffRoles';
+import {
+  findStaffRole,
+  landingPathForRole,
+  normaliseRole,
+  Role,
+} from '../util/staffRoles';
 
 function extractRole(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) return undefined;
@@ -102,6 +107,7 @@ export class LoginController {
   constructor(
     private readonly backendOrigin: string,
     private readonly loginSession: LoginSession,
+    private readonly microsoftEnabled = false,
   ) {}
 
   private render(
@@ -119,6 +125,7 @@ export class LoginController {
         errorMessage,
         returnTo: safeReturnPath(returnTo) ?? '',
         currentYear: new Date().getFullYear(),
+        microsoftEnabled: this.microsoftEnabled,
       },
       (error: Error | null, html: string) => {
         if (error) {
@@ -134,6 +141,65 @@ export class LoginController {
   show = (req: Request, res: Response): void => {
     this.render(res, 200, '', '', safeReturnPath(req.query.returnTo) ?? '');
   };
+
+  microsoftError(res: Response, status: number): void {
+    this.render(res, status, '', t('login.error.failed'));
+  }
+
+  completeStaffLogin(
+    res: Response,
+    payload: unknown,
+    returnTo: string,
+  ): Promise<void> {
+    return this.finishLogin(res, payload, returnTo, '', true);
+  }
+
+  private async finishLogin(
+    res: Response,
+    payload: unknown,
+    returnTo: string,
+    email = '',
+    requireStaff = false,
+  ): Promise<void> {
+    const role =
+      extractRole(payload) ??
+      (!requireStaff && isLegacyCustomer(payload) ? 'CUSTOMER' : undefined);
+    const token = extractToken(payload);
+    const destination = landingPathForRole(role);
+    if (!destination) {
+      console.error('Backend login returned an unknown role:', role);
+      this.render(res, 403, email, t('login.error.role'), returnTo);
+      return;
+    }
+    if (requireStaff && (!token || !findStaffRole(role))) {
+      console.error('Microsoft sign-in returned an invalid staff login.');
+      this.render(res, 502, email, t('login.error.confirm'), returnTo);
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const account = extractAccount(payload);
+      await this.loginSession.save(res, account.userId, account.name, role);
+    } catch (error) {
+      console.error(
+        'Unable to validate the login session:',
+        error instanceof Error ? error.name : 'Unknown error',
+      );
+      this.render(res, 502, email, t('login.error.confirm'), returnTo);
+      return;
+    }
+    if (token) {
+      setAuthCookie(res, token);
+    } else {
+      clearAuthCookie(res);
+    }
+    res.redirect(
+      303,
+      returnTo && isAdminPath(returnTo) === (role !== Role.CUSTOMER)
+        ? returnTo
+        : destination,
+    );
+  }
 
   submit = async (req: Request, res: Response): Promise<void> => {
     if (!req.is('application/x-www-form-urlencoded')) {
@@ -164,8 +230,6 @@ export class LoginController {
 
     let response: globalThis.Response;
     let payload: unknown;
-    let role: string | undefined;
-    let token: string | undefined;
     try {
       response = await fetch(new URL('/api/auth/login', this.backendOrigin), {
         method: 'POST',
@@ -176,10 +240,6 @@ export class LoginController {
       });
       if (response.status === 200) {
         payload = await response.json().catch(() => null);
-        role =
-          extractRole(payload) ??
-          (isLegacyCustomer(payload) ? 'CUSTOMER' : undefined);
-        token = extractToken(payload);
       } else {
         await response.body?.cancel();
       }
@@ -190,35 +250,7 @@ export class LoginController {
     }
 
     if (response.status === 200) {
-      const destination = landingPathForRole(role);
-      if (!destination) {
-        console.error('Backend login returned an unknown role:', role);
-        this.render(res, 403, email, t('login.error.role'), returnTo);
-        return;
-      }
-      res.setHeader('Cache-Control', 'no-store');
-      try {
-        const account = extractAccount(payload);
-        await this.loginSession.save(res, account.userId, account.name, role);
-      } catch (error) {
-        console.error(
-          'Unable to validate the login session:',
-          error instanceof Error ? error.name : 'Unknown error',
-        );
-        this.render(res, 502, email, t('login.error.confirm'), returnTo);
-        return;
-      }
-      if (token) {
-        setAuthCookie(res, token);
-      } else {
-        clearAuthCookie(res);
-      }
-      res.redirect(
-        303,
-        returnTo && isAdminPath(returnTo) === (role !== Role.CUSTOMER)
-          ? returnTo
-          : destination,
-      );
+      await this.finishLogin(res, payload, returnTo, email);
     } else if (response.status === 401) {
       this.render(res, 401, email, t('login.error.incorrect'), returnTo);
     } else {

@@ -40,9 +40,12 @@ export function createAuthRateLimit(limit = 10): RequestHandler {
       req.originalUrl,
       'http://localhost',
     ).pathname.toLowerCase();
-    return !['/login', '/api/auth/login', '/api/auth/register'].includes(
-      pathname,
-    );
+    return ![
+      '/login',
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/entra',
+    ].includes(pathname);
   });
 }
 

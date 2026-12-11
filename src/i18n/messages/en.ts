@@ -372,6 +372,7 @@ const en = {
   'login.error.confirm': 'Unable to confirm your login. Please try again.',
   'login.error.incorrect': 'Incorrect email or password.',
   'login.error.failed': 'Unable to log in. Please try again later.',
+  'login.microsoft': 'Staff: sign in with Microsoft',
 
   // Register
   'register.title': 'Ctrl-Alt-Elite | Register',

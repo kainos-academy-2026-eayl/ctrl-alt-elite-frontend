@@ -366,6 +366,7 @@ const cy: Partial<Record<string, string>> = {
   'login.error.incorrect': 'E-bost neu gyfrinair anghywir.',
   'login.error.failed':
     'Nid oes modd mewngofnodi. Rhowch gynnig arall arni yn nes ymlaen.',
+  'login.microsoft': 'Staff: mewngofnodwch gyda Microsoft',
   'register.title': 'Ctrl-Alt-Elite | Cofrestru',
   'register.description': 'Crëwch eich cyfrif Ctrl-Alt-Elite.',
   'register.eyebrow': 'Ymunwch â Ctrl-Alt-Elite',
