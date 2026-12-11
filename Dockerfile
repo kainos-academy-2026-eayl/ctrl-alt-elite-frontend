@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ RUN --mount=type=secret,id=corporate_ca \
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runtime-base
+FROM node:25-alpine AS runtime-base
 
 ENV NODE_ENV=production \
     PORT=3000 \
