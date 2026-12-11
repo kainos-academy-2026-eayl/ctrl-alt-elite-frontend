@@ -2,6 +2,11 @@
 
 The web frontend for Ctrl-Alt-Elite. A Node.js 22 / TypeScript Express service that serves the static pages and proxies `/api/*` requests to the backend.
 
+## Secret scanning
+
+[The CI workflow](.github/workflows/ci.yml) runs a Gitleaks scan on the commits
+in each pull request and fails if it finds a secret.
+
 ## Dependency updates
 
 [Dependabot](.github/dependabot.yml) checks weekly for updates to npm
