@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { createApp } from './app';
 import { createCorrelatedFetch } from './util/correlation';
+import { entraConfig } from './util/entraConfig';
 
 if (!process.env.PORT) {
   throw new Error('PORT environment variable is not set');
@@ -47,10 +48,12 @@ if (
 // Every backend call made while handling a request carries its correlation id.
 globalThis.fetch = createCorrelatedFetch(globalThis.fetch, BACKEND_ORIGIN);
 
+const staffEntra = entraConfig(process.env);
 const app = createApp(BACKEND_ORIGIN, {
   jwtSecret: process.env.JWT_SECRET,
   trustProxy: process.env.TRUST_PROXY === 'true',
   rateLimit: process.env.RATE_LIMIT !== 'false',
+  ...(staffEntra ? { staffEntra } : {}),
 });
 
 // Register new controllers / middleware here!

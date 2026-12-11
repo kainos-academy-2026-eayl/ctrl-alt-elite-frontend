@@ -5,14 +5,16 @@ import {
   requireDashboardRole,
   requirePermission,
 } from '../middleware/admin-guard';
+import type { LoginSession } from '../util/loginSession';
 
 export function createAdminRouter(
   backendOrigin: string,
   controller: AdminController,
+  loginSession: LoginSession,
 ): Router {
   const router = Router();
 
-  router.use(createAdminGuard(backendOrigin));
+  router.use(createAdminGuard(backendOrigin, loginSession));
 
   router.get('/', requireDashboardRole('ADMIN'), controller.showDashboard);
   router.get(

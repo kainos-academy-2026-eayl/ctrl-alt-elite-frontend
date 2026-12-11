@@ -62,6 +62,19 @@
         </div>
         <button class="login-btn" type="submit">{{ t('login.submit') }}</button>
       </form>
+      {% if microsoftEnabled %}
+      <p class="staff-signin">
+        <a class="staff-signin-link" href="/auth/microsoft{% if returnTo %}?returnTo={{ returnTo | urlencode }}{% endif %}">
+          <svg class="staff-signin-icon" viewBox="0 0 21 21" aria-hidden="true" focusable="false">
+            <path fill="#f35325" d="M0 0h10v10H0z" />
+            <path fill="#81bc06" d="M11 0h10v10H11z" />
+            <path fill="#05a6f0" d="M0 11h10v10H0z" />
+            <path fill="#ffba08" d="M11 11h10v10H11z" />
+          </svg>
+          <span>{{ t('login.microsoft') }}</span>
+        </a>
+      </p>
+      {% endif %}
       <p class="login-link">{{ t('login.newHere') }} <a href="/register">{{ t('account.register') }}</a></p>
     </section>
 {% endblock %}
