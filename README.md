@@ -28,6 +28,11 @@ push access to the registry. On an RBAC-only registry, `AcrPush` grants access
 across the registry. Publishing is automatic and has no GitHub Environment
 approval gate.
 
+## Secret scanning
+
+[The CI workflow](.github/workflows/ci.yml) runs a Gitleaks scan on the commits
+in each pull request and fails if it finds a secret.
+
 ### Publishing a PR image
 
 Add the `publish-image` label to a pull request from this repository to request
