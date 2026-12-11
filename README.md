@@ -7,6 +7,16 @@ The web frontend for Ctrl-Alt-Elite. A Node.js 22 / TypeScript Express service t
 [The CI workflow](.github/workflows/ci.yml) runs a Gitleaks scan on the commits
 in each pull request and fails if it finds a secret.
 
+## Dependency updates
+
+[Dependabot](.github/dependabot.yml) checks weekly for updates to npm
+dependencies, GitHub Actions and the Dockerfile base image.
+
+Dependabot PRs run the normal test, build and image scan jobs, but skip
+preview-image publishing because Dependabot workflows do not receive ordinary
+Actions secrets. The Playwright job needs `TEST_HARNESS_READ_TOKEN`, so add it
+as a Dependabot secret for that job to pass on Dependabot PRs.
+
 ## CI image publishing
 
 After a push to `main` passes the test, image-build and Playwright jobs, the
