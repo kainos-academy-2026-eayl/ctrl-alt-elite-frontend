@@ -390,6 +390,7 @@ const ga: Partial<Record<string, string>> = {
   'login.error.incorrect': 'Seoladh ríomhphoist nó pasfhocal mícheart.',
   'login.error.failed':
     'Ní féidir logáil isteach. Bain triail eile as níos déanaí.',
+  'login.microsoft': 'Foireann: sínigh isteach le Microsoft',
 
   // Register
   'register.title': 'Ctrl-Alt-Elite | Cláraigh',

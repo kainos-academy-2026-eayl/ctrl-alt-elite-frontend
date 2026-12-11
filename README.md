@@ -125,6 +125,20 @@ content and scripts blocks. Pass `currentYear` when rendering for the footer.
 
 The browser submits the login form to `POST /login` as URL-encoded form data.
 The frontend controller calls `BACKEND_ORIGIN/api/auth/login` with JSON.
+Microsoft Entra staff sign-in is optional and disabled by default. When enabled
+on both services, staff use **Sign in with Microsoft**, while customers retain
+the form below. Entra determines when MFA is required; the tenant administrator
+must configure and verify the relevant policies. The site still controls staff
+permissions and only accepts explicitly linked Microsoft identities.
+Staff sign-in requests fresh Microsoft authentication each time. Logging out
+clears the website session but does not sign the user out of other Microsoft apps.
+
+For local testing, configure `ENTRA_STAFF_ENABLED`, `ENTRA_TENANT_ID`,
+`ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`, and `ENTRA_REDIRECT_URI` as described
+in the [backend rollout instructions](../ctrl-alt-elite-backend/README.md).
+The redirect URI must exactly match the app registration; non-local callbacks
+must use HTTPS. Keep client secrets out of the repository and logs. A real Entra
+login and production rollout have not yet been verified.
 A successful backend response produces a `303` redirect based on its `role`:
 `ADMIN` goes to `/admin`, `CUSTOMER_SERVICE` goes to `/admin/customer-service`
 and `CUSTOMER` goes to `/`. A missing or unknown role

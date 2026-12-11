@@ -12,6 +12,7 @@ import { AdminController } from './controllers/admin-controller';
 import { BasketController } from './controllers/basketController';
 import { CatalogController } from './controllers/catalog-controller';
 import { CheckoutController } from './controllers/checkoutController';
+import { EntraLoginController } from './controllers/entra-login';
 import { HomeController } from './controllers/home-controller';
 import { LoginController } from './controllers/login';
 import { ProductDetailController } from './controllers/productDetailController';
@@ -43,6 +44,7 @@ import { ProductTranslationService } from './services/productTranslationService'
 import { ProfileService } from './services/profile-service';
 import { createApiProxy } from './util/apiProxy';
 import { createCustomerGuard } from './util/customerGuard';
+import type { EntraConfig } from './util/entraConfig';
 import { LoginSession } from './util/loginSession';
 
 const VIEWS_DIRECTORY = fileURLToPath(
@@ -82,6 +84,7 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Per-IP request limits. Only switch off in tests that share one app. */
   rateLimit?: boolean;
+  staffEntra?: EntraConfig;
 }
 
 const noLimit: RequestHandler = (_req, _res, next) => next();
@@ -92,6 +95,7 @@ export function createApp(
     jwtSecret = process.env.JWT_SECRET,
     trustProxy = false,
     rateLimit = true,
+    staffEntra,
   }: AppOptions = {},
 ): Express {
   const app = express();
@@ -109,7 +113,22 @@ export function createApp(
   addSiteNavigationGlobal(customerTemplates);
   app.set('view engine', 'njk');
   const loginSession = new LoginSession(jwtSecret);
-  const loginController = new LoginController(backendOrigin, loginSession);
+  const loginController = new LoginController(
+    backendOrigin,
+    loginSession,
+    !!staffEntra,
+  );
+  if (staffEntra && !jwtSecret)
+    throw new Error('JWT_SECRET is required for Microsoft sign-in.');
+  const entraController =
+    staffEntra && jwtSecret
+      ? new EntraLoginController(
+          staffEntra,
+          jwtSecret,
+          backendOrigin,
+          loginController,
+        )
+      : undefined;
   const basketService = new BasketService(backendOrigin);
   const basketController = new BasketController(basketService);
   const checkoutService = new CheckoutService(backendOrigin);
@@ -216,6 +235,15 @@ export function createApp(
   app.get('/dashboard', homeController.redirectToDashboard);
 
   app.get('/login', loginController.show);
+  if (entraController) {
+    const entraRateLimit = rateLimit ? createApiRateLimit() : noLimit;
+    app.get('/auth/microsoft', entraRateLimit, entraController.start);
+    app.get(
+      '/auth/microsoft/callback',
+      entraRateLimit,
+      entraController.callback,
+    );
+  }
   app.post(
     '/login',
     authRateLimit,
@@ -242,7 +270,10 @@ export function createApp(
   app.get('/account/support/new', supportController.showNew);
   app.get('/account/support/:id', supportController.showDetail);
 
-  app.use('/admin', createAdminRouter(backendOrigin, adminController));
+  app.use(
+    '/admin',
+    createAdminRouter(backendOrigin, adminController, loginSession),
+  );
 
   app.get('/unavailable', statusController.showUnavailable);
   app.get('/health', statusController.health);
