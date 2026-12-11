@@ -61,7 +61,7 @@ jobs:
             echo "- Build: timing unavailable ($BUILD_STATUS)" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Report total pipeline time
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: run } = await github.rest.actions.getWorkflowRunAttempt({
@@ -310,7 +310,7 @@ jobs:
             "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:latest"
       - name: Check current main HEAD
         id: main_head
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { data } = await github.rest.git.getRef({
