@@ -2,6 +2,11 @@
 
 The web frontend for Ctrl-Alt-Elite. A Node.js 22 / TypeScript Express service that serves the static pages and proxies `/api/*` requests to the backend.
 
+## Secret scanning
+
+[The CI workflow](.github/workflows/ci.yml) runs a Gitleaks scan on the commits
+in each pull request and fails if it finds a secret.
+
 ## CI image publishing
 
 After a push to `main` passes the test, image-build and Playwright jobs, the
@@ -27,11 +32,6 @@ an appropriate federated credential for the repository's `main` branch and
 push access to the registry. On an RBAC-only registry, `AcrPush` grants access
 across the registry. Publishing is automatic and has no GitHub Environment
 approval gate.
-
-## Secret scanning
-
-[The CI workflow](.github/workflows/ci.yml) runs a Gitleaks scan on the commits
-in each pull request and fails if it finds a secret.
 
 ### Publishing a PR image
 
