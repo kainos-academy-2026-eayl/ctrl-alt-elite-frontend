@@ -205,31 +205,51 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Check out code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Build image
         run: docker build -t ctrl-alt-elite-frontend:${{ github.sha }} .
       # Pinned to the v0.36.0 commit SHA: trivy-action tags were hijacked in
       # the March 2026 supply-chain attack, so tags alone are not trusted.
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
         with:
+          version: v0.77.0
           image-ref: ctrl-alt-elite-frontend:${{ github.sha }}
-          format: table
+          scanners: vuln
+          format: json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '0'
-          output: trivy-report.txt
+          output: trivy-report.json
       - name: Add Trivy report to job summary
         if: always()
         run: |
           {
             echo '## Trivy vulnerability scan'
             echo '```'
-            cat trivy-report.txt 2>/dev/null || echo 'No report produced.'
+            if [ -f trivy-report.json ]; then
+              trivy convert --scanners vuln --format table trivy-report.json
+            else
+              echo 'No report produced.'
+            fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Convert Trivy vulnerabilities to SARIF
+        run: trivy convert --format sarif --output trivy.sarif trivy-report.json
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-frontend-image
 
   # After checks pass on main, uploads the image to ACR with its commit SHA tag.
   # This stores the image in the registry; it does not deploy the application.
