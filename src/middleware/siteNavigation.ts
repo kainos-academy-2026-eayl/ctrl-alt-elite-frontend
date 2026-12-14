@@ -35,6 +35,7 @@ export interface SiteNavigationDependencies {
 const EXCLUDED_PREFIXES = [
   '/admin',
   '/api',
+  '/auth/microsoft',
   '/assets',
   '/client',
   '/product-catalog',

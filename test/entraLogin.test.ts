@@ -53,23 +53,29 @@ describe('Microsoft staff sign-in', () => {
   let origin: string;
   let exchanges = 0;
   let backendStatus = 200;
+  let backendPayload: Record<string, unknown> = {
+    userId: 'staff-1',
+    firstName: 'Alex',
+    role: 'ADMIN',
+    token: 'backend-token',
+  };
+  let basketRequests = 0;
 
   beforeAll(async () => {
     backend = createServer((req, res) => {
+      if (req.url?.startsWith('/api/baskets/')) {
+        basketRequests++;
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end('{}');
+        return;
+      }
       if (req.url !== '/api/auth/entra') {
         res.writeHead(404).end();
         return;
       }
       exchanges++;
       res.writeHead(backendStatus, { 'content-type': 'application/json' });
-      res.end(
-        JSON.stringify({
-          userId: 'staff-1',
-          firstName: 'Alex',
-          role: 'ADMIN',
-          token: 'backend-token',
-        }),
-      );
+      res.end(JSON.stringify(backendPayload));
     });
     frontend = createServer(
       createApp(await listen(backend), {
@@ -146,6 +152,80 @@ describe('Microsoft staff sign-in', () => {
     );
     assert.ok(msal.exchanges.at(-1)?.nonce);
     assert.ok(msal.exchanges.at(-1)?.codeVerifier);
+  });
+
+  it('does not load customer basket navigation for Microsoft auth routes', async () => {
+    const before = basketRequests;
+    const { state, cookie } = await start();
+    await fetch(
+      `${origin}/auth/microsoft/callback?code=test-code&state=${state}`,
+      {
+        headers: {
+          cookie: `${cookie}; basket_id=00000000-0000-4000-8000-000000000001`,
+        },
+        redirect: 'manual',
+      },
+    );
+    assert.equal(basketRequests, before);
+  });
+
+  it('rejects successful backend responses for customer accounts', async () => {
+    backendPayload = {
+      userId: 'customer-1',
+      firstName: 'Customer',
+      role: 'CUSTOMER',
+      token: 'customer-token',
+    };
+    try {
+      const { state, cookie } = await start();
+      const response = await fetch(
+        `${origin}/auth/microsoft/callback?code=test-code&state=${state}`,
+        {
+          headers: { cookie: cookie ?? '' },
+          redirect: 'manual',
+        },
+      );
+      assert.equal(response.status, 502);
+      const sessionCookies = response.headers.getSetCookie().join('; ');
+      assert.doesNotMatch(sessionCookies, /auth_token=/);
+      assert.doesNotMatch(sessionCookies, /ctrl_alt_elite_login=/);
+    } finally {
+      backendPayload = {
+        userId: 'staff-1',
+        firstName: 'Alex',
+        role: 'ADMIN',
+        token: 'backend-token',
+      };
+    }
+  });
+
+  it('rejects successful backend responses without a token', async () => {
+    backendPayload = {
+      userId: 'staff-1',
+      firstName: 'Alex',
+      role: 'ADMIN',
+    };
+    try {
+      const { state, cookie } = await start();
+      const response = await fetch(
+        `${origin}/auth/microsoft/callback?code=test-code&state=${state}`,
+        {
+          headers: { cookie: cookie ?? '' },
+          redirect: 'manual',
+        },
+      );
+      assert.equal(response.status, 502);
+      const sessionCookies = response.headers.getSetCookie().join('; ');
+      assert.doesNotMatch(sessionCookies, /auth_token=/);
+      assert.doesNotMatch(sessionCookies, /ctrl_alt_elite_login=/);
+    } finally {
+      backendPayload = {
+        userId: 'staff-1',
+        firstName: 'Alex',
+        role: 'ADMIN',
+        token: 'backend-token',
+      };
+    }
   });
 
   it('rejects a mismatched state before contacting Microsoft or the backend', async () => {
