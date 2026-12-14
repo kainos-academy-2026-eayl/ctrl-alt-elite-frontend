@@ -6,6 +6,7 @@ import './i18n/server';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import express, { type Express, type RequestHandler } from 'express';
+import helmet from 'helmet';
 import nunjucks from 'nunjucks';
 import { AccountController } from './controllers/account-controller';
 import { AdminController } from './controllers/admin-controller';
@@ -18,6 +19,7 @@ import { ProductDetailController } from './controllers/productDetailController';
 import { SearchController } from './controllers/searchController';
 import { StatusController } from './controllers/status-controller';
 import { SupportController } from './controllers/support-controller';
+import { STRIPE_CHECKOUT_HOST } from './dtos/checkoutDto';
 import { addI18nGlobals } from './i18n/templates';
 import { errorHandler, renderErrorPage } from './middleware/errorHandler';
 import {
@@ -96,6 +98,22 @@ export function createApp(
 ): Express {
   const app = express();
   app.use(requestLogger);
+  app.use(
+    helmet.contentSecurityPolicy({
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        styleSrcAttr: ["'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'none'"],
+        frameAncestors: ["'none'"],
+        formAction: ["'self'", `https://${STRIPE_CHECKOUT_HOST}`],
+      },
+    }),
+  );
   if (trustProxy) {
     app.set('trust proxy', 1);
   }

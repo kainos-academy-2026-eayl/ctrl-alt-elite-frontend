@@ -44,7 +44,12 @@ export function createApiProxy(backendOrigin: string): RequestHandler {
 
       res.status(upstream.status);
       upstream.headers.forEach((value, name) => {
-        if (!RESPONSE_HEADERS_TO_SKIP.has(name)) res.setHeader(name, value);
+        if (RESPONSE_HEADERS_TO_SKIP.has(name)) return;
+        if (name === 'content-security-policy') {
+          res.append(name, value);
+        } else {
+          res.setHeader(name, value);
+        }
       });
       const cookies = upstream.headers.getSetCookie();
       if (cookies.length > 0) res.setHeader('set-cookie', cookies);

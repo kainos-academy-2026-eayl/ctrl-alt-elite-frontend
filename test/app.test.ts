@@ -344,7 +344,10 @@ describe('frontend routes', () => {
           },
         );
       } else if (path === '/api/missing') {
-        return new Response('nope', { status: 404 });
+        return new Response('nope', {
+          status: 404,
+          headers: { 'content-security-policy': "default-src 'none'" },
+        });
       } else if (path === '/api/products') {
         if (isCatalogueFailing) {
           return Response.json({ message: 'Down' }, { status: 500 });
@@ -400,6 +403,27 @@ describe('frontend routes', () => {
 
   afterAll(async () => {
     await close(frontend);
+  });
+
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/api/missing', 404],
+    ['/missing-page', 404],
+  ])('enforces the frontend CSP on %s', async (path, status) => {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, status);
+    const policies = response.headers
+      .get('content-security-policy')
+      ?.split(',');
+    assert.ok(policies?.length);
+    const frontendPolicy = policies[0]?.split(';') ?? [];
+    assert.ok(frontendPolicy.includes("default-src 'self'"));
+    assert.ok(frontendPolicy.includes("script-src 'self'"));
+    if (path === '/api/missing') {
+      assert.equal(policies[1]?.trim(), "default-src 'none'");
+    }
+    await response.arrayBuffer();
   });
 
   describe('homepage Featured products and conveyor (no JavaScript)', () => {
