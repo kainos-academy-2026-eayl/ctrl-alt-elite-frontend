@@ -120,6 +120,7 @@ export function createApp(
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
+  app.use(helmet.xContentTypeOptions());
   app.use(requestLogger);
   app.use(
     helmet.contentSecurityPolicy({

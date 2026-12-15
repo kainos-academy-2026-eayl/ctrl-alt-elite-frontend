@@ -1455,6 +1455,21 @@ describe('frontend routes', () => {
     },
   );
 
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/client/script.js', 200],
+    ['/unavailable', 503],
+  ])(
+    'sets the X-Content-Type-Options header to nosniff on %s',
+    async (path, status) => {
+      const res = await fetch(`${base}${path}`);
+      assert.equal(res.status, status);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+      await res.arrayBuffer();
+    },
+  );
+
   describe('GET /health', () => {
     it('returns status ok and numeric uptime', async () => {
       const res = await fetch(`${base}/health`);
