@@ -1161,6 +1161,10 @@ describe('frontend routes', () => {
       const { res, html } = await getBasketPage('');
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.equal(
+        res.headers.get('referrer-policy'),
+        'strict-origin-when-cross-origin',
+      );
       assert.match(
         html,
         /<h1 id="basket-heading" tabindex="-1">Your basket<\/h1>/,
