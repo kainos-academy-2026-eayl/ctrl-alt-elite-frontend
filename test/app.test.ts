@@ -337,6 +337,7 @@ describe('frontend routes', () => {
           {
             status: 201,
             headers: [
+              ['Permissions-Policy', 'camera=*'],
               ['x-custom', 'yes'],
               ['set-cookie', 'a=1; Path=/'],
               ['set-cookie', 'b=2; Path=/'],
@@ -1361,6 +1362,24 @@ describe('frontend routes', () => {
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
     });
   });
+
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/api/echo', 201],
+    ['/unavailable', 503],
+  ])(
+    'disables camera, microphone and geolocation on %s',
+    async (path, status) => {
+      const res = await fetch(`${base}${path}`);
+      assert.equal(res.status, status);
+      assert.equal(
+        res.headers.get('permissions-policy'),
+        'camera=(), microphone=(), geolocation=()',
+      );
+      await res.arrayBuffer();
+    },
+  );
 
   describe('GET /health', () => {
     it('returns status ok and numeric uptime', async () => {

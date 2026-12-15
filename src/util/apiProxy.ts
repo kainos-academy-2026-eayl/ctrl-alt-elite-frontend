@@ -10,6 +10,7 @@ const RESPONSE_HEADERS_TO_SKIP = new Set([
   'connection',
   'content-encoding',
   'content-length',
+  'permissions-policy',
   'transfer-encoding',
   'set-cookie',
 ]);

@@ -99,6 +99,13 @@ export function createApp(
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
+  app.use((_req, res, next) => {
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=()',
+    );
+    next();
+  });
   app.set('views', VIEWS_DIRECTORY);
   const customerTemplates = nunjucks.configure([VIEWS_DIRECTORY], {
     autoescape: true,
