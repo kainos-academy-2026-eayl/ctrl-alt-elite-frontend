@@ -26,6 +26,7 @@ import {
 } from './middleware/rateLimit';
 import { requestLogger } from './middleware/requestLogger';
 import { requireSameOrigin } from './middleware/requireSameOrigin';
+import { securityHeaders } from './middleware/securityHeaders';
 import {
   addSiteNavigationGlobal,
   createSiteNavigationMiddleware,
@@ -96,6 +97,7 @@ export function createApp(
 ): Express {
   const app = express();
   app.use(requestLogger);
+  app.use(securityHeaders);
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
