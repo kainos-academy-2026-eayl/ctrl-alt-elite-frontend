@@ -12,6 +12,7 @@ const RESPONSE_HEADERS_TO_SKIP = new Set([
   'content-length',
   'transfer-encoding',
   'set-cookie',
+  'x-powered-by',
 ]);
 
 export function createApiProxy(backendOrigin: string): RequestHandler {

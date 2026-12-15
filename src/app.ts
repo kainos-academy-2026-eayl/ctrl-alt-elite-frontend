@@ -95,6 +95,7 @@ export function createApp(
   }: AppOptions = {},
 ): Express {
   const app = express();
+  app.disable('x-powered-by');
   app.use(requestLogger);
   if (trustProxy) {
     app.set('trust proxy', 1);

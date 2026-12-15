@@ -338,6 +338,7 @@ describe('frontend routes', () => {
             status: 201,
             headers: [
               ['x-custom', 'yes'],
+              ['X-Powered-By', 'Express'],
               ['set-cookie', 'a=1; Path=/'],
               ['set-cookie', 'b=2; Path=/'],
             ],
@@ -499,6 +500,7 @@ describe('frontend routes', () => {
     it('shows a product page with an Add to Basket form', async () => {
       const res = await fetch(`${base}/products/hoodie-1`);
       assert.equal(res.status, 200);
+      assert.equal(res.headers.has('x-powered-by'), false);
       const html = await res.text();
       assert.match(html, /<h1 id="product-heading">Kainos Hoodie<\/h1>/);
       assert.match(html, /£8\.99/);
@@ -1398,6 +1400,7 @@ describe('frontend routes', () => {
     it('returns 404 for unknown paths', async () => {
       const res = await fetch(`${base}/does-not-exist`);
       assert.equal(res.status, 404);
+      assert.equal(res.headers.has('x-powered-by'), false);
     });
   });
 
@@ -1445,6 +1448,7 @@ describe('frontend routes', () => {
       });
       assert.equal(res.status, 201);
       assert.equal(res.headers.get('x-custom'), 'yes');
+      assert.equal(res.headers.has('x-powered-by'), false);
       assert.deepEqual(res.headers.getSetCookie(), [
         'a=1; Path=/',
         'b=2; Path=/',
