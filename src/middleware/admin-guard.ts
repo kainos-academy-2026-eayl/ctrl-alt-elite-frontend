@@ -5,7 +5,8 @@ import {
   loadStaffAccount,
   type StaffAccount,
 } from '../util/adminUser';
-import { readAuthCookie } from '../util/authCookie';
+import { clearAuthCookie, readAuthCookie } from '../util/authCookie';
+import type { LoginSession } from '../util/loginSession';
 import { loginUrl } from '../util/returnPath';
 import {
   hasPermission,
@@ -23,7 +24,10 @@ export interface StaffContext {
 // anything the browser holds.
 const ADMIN_CHECK_PATH = '/api/admin/customers?pageSize=1';
 
-export function createAdminGuard(backendOrigin: string): RequestHandler {
+export function createAdminGuard(
+  backendOrigin: string,
+  loginSession: LoginSession,
+): RequestHandler {
   const origin = new URL(backendOrigin).origin;
 
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -77,6 +81,8 @@ export function createAdminGuard(backendOrigin: string): RequestHandler {
       res.locals.staff = { profile: account.profile, role: account.role };
       next();
     } else if (status === 401) {
+      clearAuthCookie(res);
+      loginSession.clear(res);
       res.redirect(303, loginUrl(req.originalUrl));
     } else if (status === 403) {
       sendAccessDenied(

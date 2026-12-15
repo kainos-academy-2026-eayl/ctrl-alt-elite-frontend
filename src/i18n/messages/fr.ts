@@ -350,6 +350,7 @@ const fr: Partial<Record<string, string>> = {
     'Impossible de confirmer votre connexion. Veuillez réessayer.',
   'login.error.incorrect': 'Adresse e-mail ou mot de passe incorrect.',
   'login.error.failed': 'Connexion impossible. Veuillez réessayer plus tard.',
+  'login.microsoft': 'Personnel : se connecter avec Microsoft',
   'register.title': 'Ctrl-Alt-Elite | Inscription',
   'register.description': 'Créez votre compte Ctrl-Alt-Elite.',
   'register.eyebrow': 'Rejoignez Ctrl-Alt-Elite',

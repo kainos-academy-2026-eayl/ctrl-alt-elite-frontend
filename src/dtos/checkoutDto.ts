@@ -12,7 +12,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const AWAITING_PAYMENT = 'AWAITING_PAYMENT';
 
 // Only Stripe's hosted Checkout page may be the target of a redirect.
-const STRIPE_CHECKOUT_HOST = 'checkout.stripe.com';
+export const STRIPE_CHECKOUT_HOST = 'checkout.stripe.com';
 
 export interface AccountDto {
   firstName: string;

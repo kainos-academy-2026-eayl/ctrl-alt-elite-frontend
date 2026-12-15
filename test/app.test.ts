@@ -337,14 +337,19 @@ describe('frontend routes', () => {
           {
             status: 201,
             headers: [
+              ['Permissions-Policy', 'camera=*'],
               ['x-custom', 'yes'],
+              ['X-Powered-By', 'Express'],
               ['set-cookie', 'a=1; Path=/'],
               ['set-cookie', 'b=2; Path=/'],
             ],
           },
         );
       } else if (path === '/api/missing') {
-        return new Response('nope', { status: 404 });
+        return new Response('nope', {
+          status: 404,
+          headers: { 'content-security-policy': "default-src 'none'" },
+        });
       } else if (path === '/api/products') {
         if (isCatalogueFailing) {
           return Response.json({ message: 'Down' }, { status: 500 });
@@ -392,6 +397,7 @@ describe('frontend routes', () => {
     frontend = createServer(
       createApp(BACKEND_ORIGIN, {
         jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins: '',
         rateLimit: false,
       }),
     );
@@ -400,6 +406,70 @@ describe('frontend routes', () => {
 
   afterAll(async () => {
     await close(frontend);
+  });
+
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/api/missing', 404],
+    ['/missing-page', 404],
+  ])('enforces the frontend CSP on %s', async (path, status) => {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, status);
+    const policies = response.headers
+      .get('content-security-policy')
+      ?.split(',');
+    assert.ok(policies?.length);
+    const frontendPolicy = policies[0]?.split(';') ?? [];
+    assert.ok(frontendPolicy.includes("default-src 'self'"));
+    assert.ok(frontendPolicy.includes("script-src 'self'"));
+    assert.ok(frontendPolicy.includes("img-src 'self' data: blob:"));
+    if (path === '/api/missing') {
+      assert.equal(policies[1]?.trim(), "default-src 'none'");
+    }
+    await response.arrayBuffer();
+  });
+
+  it('allows configured HTTPS product origins only for images', async () => {
+    const server = createServer(
+      createApp(BACKEND_ORIGIN, {
+        jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins:
+          'https://example.com/, https://cdn.example.com:8443',
+      }),
+    );
+    const origin = await listen(server);
+    try {
+      const response = await fetch(`${origin}/products`);
+      assert.equal(response.status, 200);
+      assert.match(
+        await response.text(),
+        /src="https:\/\/example\.com\/product\.jpg"/,
+      );
+      const directives = response.headers
+        .get('content-security-policy')
+        ?.split(';');
+      assert.deepEqual(
+        directives?.filter((directive) => directive.includes('example.com')),
+        [
+          "img-src 'self' data: blob: https://example.com https://cdn.example.com:8443",
+        ],
+      );
+    } finally {
+      await close(server);
+    }
+  });
+
+  it.each([
+    'http://images.example.com',
+    'https://*.example.com',
+    'https://images.example.com/products',
+    'https://images.example.com, https:',
+  ])('rejects invalid product image origins: %s', (productImageOrigins) => {
+    assert.throws(
+      () => createApp(BACKEND_ORIGIN, { productImageOrigins }),
+      /PRODUCT_IMAGE_ORIGINS/,
+    );
   });
 
   describe('homepage Featured products and conveyor (no JavaScript)', () => {
@@ -499,6 +569,7 @@ describe('frontend routes', () => {
     it('shows a product page with an Add to Basket form', async () => {
       const res = await fetch(`${base}/products/hoodie-1`);
       assert.equal(res.status, 200);
+      assert.equal(res.headers.has('x-powered-by'), false);
       const html = await res.text();
       assert.match(html, /<h1 id="product-heading">Kainos Hoodie<\/h1>/);
       assert.match(html, /£8\.99/);
@@ -1161,6 +1232,10 @@ describe('frontend routes', () => {
       const { res, html } = await getBasketPage('');
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.equal(
+        res.headers.get('referrer-policy'),
+        'strict-origin-when-cross-origin',
+      );
       assert.match(
         html,
         /<h1 id="basket-heading" tabindex="-1">Your basket<\/h1>/,
@@ -1362,6 +1437,24 @@ describe('frontend routes', () => {
     });
   });
 
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/api/echo', 201],
+    ['/unavailable', 503],
+  ])(
+    'disables camera, microphone and geolocation on %s',
+    async (path, status) => {
+      const res = await fetch(`${base}${path}`);
+      assert.equal(res.status, status);
+      assert.equal(
+        res.headers.get('permissions-policy'),
+        'camera=(), microphone=(), geolocation=()',
+      );
+      await res.arrayBuffer();
+    },
+  );
+
   describe('GET /health', () => {
     it('returns status ok and numeric uptime', async () => {
       const res = await fetch(`${base}/health`);
@@ -1398,6 +1491,7 @@ describe('frontend routes', () => {
     it('returns 404 for unknown paths', async () => {
       const res = await fetch(`${base}/does-not-exist`);
       assert.equal(res.status, 404);
+      assert.equal(res.headers.has('x-powered-by'), false);
     });
   });
 
@@ -1445,6 +1539,7 @@ describe('frontend routes', () => {
       });
       assert.equal(res.status, 201);
       assert.equal(res.headers.get('x-custom'), 'yes');
+      assert.equal(res.headers.has('x-powered-by'), false);
       assert.deepEqual(res.headers.getSetCookie(), [
         'a=1; Path=/',
         'b=2; Path=/',
