@@ -75,6 +75,7 @@ describe('error page', () => {
         headers: { cookie: 'auth_token=test' },
       });
       assert.equal(res.status, 500);
+      assert.equal(res.headers.has('x-powered-by'), false);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
       const html = await res.text();
       assert.match(html, /<h1 id="error-heading">Something went wrong<\/h1>/);

@@ -96,11 +96,19 @@ export function createApp(
   }: AppOptions = {},
 ): Express {
   const app = express();
+  app.disable('x-powered-by');
   app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
   app.use(requestLogger);
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
+  app.use((_req, res, next) => {
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=()',
+    );
+    next();
+  });
   app.set('views', VIEWS_DIRECTORY);
   const customerTemplates = nunjucks.configure([VIEWS_DIRECTORY], {
     autoescape: true,
