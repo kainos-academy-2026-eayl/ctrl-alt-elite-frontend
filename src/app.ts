@@ -179,7 +179,7 @@ export function createApp(
     }
     requireSameOrigin(req, res, next);
   });
-  app.use('/api', createApiProxy(backendOrigin));
+  app.use('/api', createApiProxy(backendOrigin, loginSession));
 
   app.use('/assets', express.static(ASSETS_DIRECTORY));
   app.use('/client', express.static(CLIENT_DIRECTORY));

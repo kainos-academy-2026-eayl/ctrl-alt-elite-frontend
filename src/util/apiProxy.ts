@@ -1,10 +1,12 @@
 import type { Request, RequestHandler, Response } from 'express';
 import { readAuthCookie } from './authCookie';
+import type { LoginSession } from './loginSession';
 
 const REQUEST_HEADERS_TO_SKIP = new Set([
   'host',
   'connection',
   'content-length',
+  'x-login-client',
 ]);
 const RESPONSE_HEADERS_TO_SKIP = new Set([
   'connection',
@@ -16,7 +18,10 @@ const RESPONSE_HEADERS_TO_SKIP = new Set([
   'x-powered-by',
 ]);
 
-export function createApiProxy(backendOrigin: string): RequestHandler {
+export function createApiProxy(
+  backendOrigin: string,
+  loginSession: LoginSession,
+): RequestHandler {
   const origin = new URL(backendOrigin).origin;
 
   return async (req: Request, res: Response) => {
@@ -35,7 +40,17 @@ export function createApiProxy(backendOrigin: string): RequestHandler {
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
 
     try {
-      const upstream = await fetch(`${origin}${req.originalUrl}`, {
+      const target = new URL(`${origin}${req.originalUrl}`);
+      if (
+        req.method === 'POST' &&
+        /^\/api\/auth\/login\/?$/i.test(target.pathname)
+      ) {
+        const clientHeaders = await loginSession.loginClientHeaders(req);
+        for (const [name, value] of Object.entries(clientHeaders)) {
+          headers.set(name, value);
+        }
+      }
+      const upstream = await fetch(target, {
         method: req.method,
         headers,
         body: hasBody ? (req as never) : undefined,

@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { t } from '../i18n/runtime';
+import { renderErrorPage } from '../middleware/errorHandler';
 import { clearAuthCookie, setAuthCookie } from '../util/authCookie';
 import type { LoginSession } from '../util/loginSession';
 
@@ -169,7 +170,10 @@ export class LoginController {
     try {
       response = await fetch(new URL('/api/auth/login', this.backendOrigin), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(await this.loginSession.loginClientHeaders(req)),
+        },
         body: JSON.stringify({ email, password }),
         redirect: 'manual',
         signal: AbortSignal.timeout(10_000),
@@ -221,6 +225,10 @@ export class LoginController {
       );
     } else if (response.status === 401) {
       this.render(res, 401, email, t('login.error.incorrect'), returnTo);
+    } else if (response.status === 429) {
+      const retryAfter = response.headers.get('retry-after');
+      if (retryAfter) res.setHeader('Retry-After', retryAfter);
+      renderErrorPage(res, 429);
     } else {
       console.error('Backend login failed with status:', response.status);
       this.render(res, 502, email, t('login.error.failed'), returnTo);
