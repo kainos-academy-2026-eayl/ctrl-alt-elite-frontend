@@ -395,6 +395,7 @@ describe('frontend routes', () => {
     frontend = createServer(
       createApp(BACKEND_ORIGIN, {
         jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins: '',
         rateLimit: false,
       }),
     );
@@ -420,10 +421,53 @@ describe('frontend routes', () => {
     const frontendPolicy = policies[0]?.split(';') ?? [];
     assert.ok(frontendPolicy.includes("default-src 'self'"));
     assert.ok(frontendPolicy.includes("script-src 'self'"));
+    assert.ok(frontendPolicy.includes("img-src 'self' data: blob:"));
     if (path === '/api/missing') {
       assert.equal(policies[1]?.trim(), "default-src 'none'");
     }
     await response.arrayBuffer();
+  });
+
+  it('allows configured HTTPS product origins only for images', async () => {
+    const server = createServer(
+      createApp(BACKEND_ORIGIN, {
+        jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins:
+          'https://example.com/, https://cdn.example.com:8443',
+      }),
+    );
+    const origin = await listen(server);
+    try {
+      const response = await fetch(`${origin}/products`);
+      assert.equal(response.status, 200);
+      assert.match(
+        await response.text(),
+        /src="https:\/\/example\.com\/product\.jpg"/,
+      );
+      const directives = response.headers
+        .get('content-security-policy')
+        ?.split(';');
+      assert.deepEqual(
+        directives?.filter((directive) => directive.includes('example.com')),
+        [
+          "img-src 'self' data: blob: https://example.com https://cdn.example.com:8443",
+        ],
+      );
+    } finally {
+      await close(server);
+    }
+  });
+
+  it.each([
+    'http://images.example.com',
+    'https://*.example.com',
+    'https://images.example.com/products',
+    'https://images.example.com, https:',
+  ])('rejects invalid product image origins: %s', (productImageOrigins) => {
+    assert.throws(
+      () => createApp(BACKEND_ORIGIN, { productImageOrigins }),
+      /PRODUCT_IMAGE_ORIGINS/,
+    );
   });
 
   describe('homepage Featured products and conveyor (no JavaScript)', () => {

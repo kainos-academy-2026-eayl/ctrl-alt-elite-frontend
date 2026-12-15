@@ -79,8 +79,24 @@ async function readAppVersion(): Promise<string> {
   return 'Unknown';
 }
 
+function parseProductImageOrigins(value: string | undefined): string[] {
+  if (!value?.trim()) return [];
+
+  return value.split(',').map((entry) => {
+    const origin = entry.trim();
+    const url = URL.parse(origin);
+    if (!url || !/^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(origin)) {
+      throw new Error(
+        'PRODUCT_IMAGE_ORIGINS must contain only comma-separated HTTPS origins',
+      );
+    }
+    return url.origin;
+  });
+}
+
 export interface AppOptions {
   jwtSecret?: string;
+  productImageOrigins?: string;
   trustProxy?: boolean;
   /** Per-IP request limits. Only switch off in tests that share one app. */
   rateLimit?: boolean;
@@ -92,6 +108,7 @@ export function createApp(
   backendOrigin: string,
   {
     jwtSecret = process.env.JWT_SECRET,
+    productImageOrigins = process.env.PRODUCT_IMAGE_ORIGINS,
     trustProxy = false,
     rateLimit = true,
   }: AppOptions = {},
@@ -106,7 +123,12 @@ export function createApp(
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
         styleSrcAttr: ["'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'blob:'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          ...parseProductImageOrigins(productImageOrigins),
+        ],
         objectSrc: ["'none'"],
         baseUri: ["'none'"],
         frameAncestors: ["'none'"],
