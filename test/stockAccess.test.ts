@@ -475,6 +475,11 @@ describe('inventory management access', () => {
         const html = await res.text();
         assert.match(html, /Access denied/, path);
         assert.doesNotMatch(html, /admin-sidebar/, path);
+        assert.match(
+          html,
+          /src="https:\/\/open\.spotify\.com\/embed\/playlist\/6t6PBbDDIgs9edZ5lnyIpJ/,
+          path,
+        );
       }
     });
 
