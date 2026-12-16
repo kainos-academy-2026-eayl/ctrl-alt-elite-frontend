@@ -1,92 +1,16 @@
 import * as THREE from 'three';
+import { createParts, type Treat } from '../animals/parts';
+import { type Profile, profile, type Ring } from '../animals/surface';
 import { createCoat } from './coat';
 import { addHair } from './hair';
-import { createSkin, type Profile } from './skin';
+import { createSkin } from './skin';
 
-type Ring = [x: number, y: number, radius: number, depth: number, z?: number];
-type Point = [number, number, number];
-
-export type Treat = 'pet' | 'feed';
-
-function profile(rings: Ring[], alongBack: boolean): Profile {
-  return {
-    centres: new THREE.CatmullRomCurve3(
-      rings.map(([x, y, , , z]) => new THREE.Vector3(x, y, z)),
-      false,
-      'catmullrom',
-    ),
-    radii: new THREE.CatmullRomCurve3(
-      rings.map(([, , r, d]) => new THREE.Vector3(r, d, 0)),
-      false,
-      'catmullrom',
-    ),
-    alongBack,
-  };
-}
-
-export function createHorse(detailed: boolean) {
-  const horse = new THREE.Group();
-  const body = new THREE.Bone();
-  const profiles: Profile[] = [];
-  horse.add(body);
-  const coat = detailed
-    ? createCoat()
-    : new THREE.MeshPhongMaterial({
-        color: 0x984320,
-        shininess: 19,
-        specular: 0x42291b,
-        vertexColors: true,
-      });
+export function createHorseParts(detailed: boolean, coat: THREE.Material) {
   const charcoal = new THREE.MeshPhongMaterial({
     color: 0x32282a,
     specular: 0x161212,
   });
   const white = new THREE.MeshPhongMaterial({ color: 0xf4e4cd });
-  const dark = new THREE.MeshPhongMaterial({ color: 0x190f0c });
-  const horn = new THREE.MeshPhongMaterial({ color: 0x453930, shininess: 11 });
-  const eye = new THREE.MeshPhongMaterial({
-    color: 0x44240f,
-    specular: 0x977f6e,
-    shininess: 110,
-  });
-  const pupil = new THREE.MeshPhongMaterial({
-    color: 0x090809,
-    shininess: 96,
-    specular: 0xccc9c4,
-  });
-  const glint = new THREE.MeshBasicMaterial({ color: 0xfffaf2 });
-  const sphere = new THREE.SphereGeometry(
-    1,
-    detailed ? 40 : 8,
-    detailed ? 24 : 6,
-  );
-
-  function oval(
-    parent: THREE.Object3D,
-    material: THREE.Material,
-    centre: Point,
-    size: Point,
-  ) {
-    const mesh = new THREE.Mesh(sphere, material);
-    mesh.position.set(...centre);
-    mesh.scale.set(...size);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  function crease(
-    parent: THREE.Group,
-    points: Point[],
-    width: number,
-    material: THREE.Material,
-  ) {
-    const curve = new THREE.CatmullRomCurve3(
-      points.map((p) => new THREE.Vector3(...p)),
-    );
-    parent.add(
-      new THREE.Mesh(new THREE.TubeGeometry(curve, 18, width, 6), material),
-    );
-  }
 
   // Profiles use standing coordinates. Move the pivot without moving the mesh.
   function joint(parent: THREE.Object3D, x: number, y: number) {
@@ -159,6 +83,63 @@ export function createHorse(detailed: boolean) {
     return mesh;
   }
 
+  return {
+    ...createParts(detailed),
+    detailed,
+    coat,
+    charcoal,
+    white,
+    joint,
+    shape,
+  };
+}
+
+export const hindquarters: Ring[] = [
+  [0.51, 1.815, 0.394, 0.365],
+  [0.8, 1.817, 0.45, 0.449],
+  [1.05, 1.792, 0.397, 0.406],
+  [1.23, 1.76, 0.227, 0.262],
+  [1.28, 1.74, 0.02, 0.035],
+];
+
+export function createHorse(detailed: boolean) {
+  const horse = new THREE.Group();
+  const body = new THREE.Bone();
+  const profiles: Profile[] = [];
+  horse.add(body);
+  const coat = detailed
+    ? createCoat()
+    : new THREE.MeshPhongMaterial({
+        color: 0x984320,
+        shininess: 19,
+        specular: 0x42291b,
+        vertexColors: true,
+      });
+  const parts = createHorseParts(detailed, coat);
+  const {
+    oval,
+    crease,
+    apple,
+    shadow,
+    shadowMaterial,
+    joint,
+    shape,
+    charcoal,
+    white,
+  } = parts;
+  const dark = new THREE.MeshPhongMaterial({ color: 0x190f0c });
+  const eye = new THREE.MeshPhongMaterial({
+    color: 0x44240f,
+    specular: 0x977f6e,
+    shininess: 110,
+  });
+  const pupil = new THREE.MeshPhongMaterial({
+    color: 0x090809,
+    shininess: 96,
+    specular: 0xccc9c4,
+  });
+  const glint = new THREE.MeshBasicMaterial({ color: 0xfffaf2 });
+
   function muscle(parent: THREE.Object3D, rings: Ring[], alongBack = false) {
     if (detailed) profiles.push(profile(rings, alongBack));
     else shape(parent, coat, rings, alongBack);
@@ -174,11 +155,7 @@ export function createHorse(detailed: boolean) {
       [-0.71, 1.84, 0.48, 0.406],
       [-0.33, 1.755, 0.475, 0.44],
       [0.06, 1.73, 0.448, 0.439],
-      [0.51, 1.815, 0.394, 0.365],
-      [0.8, 1.817, 0.45, 0.449],
-      [1.05, 1.792, 0.397, 0.406],
-      [1.23, 1.76, 0.227, 0.262],
-      [1.28, 1.74, 0.02, 0.035],
+      ...hindquarters,
     ],
     true,
   );
@@ -337,27 +314,9 @@ export function createHorse(detailed: boolean) {
   }
 
   const tail = joint(body, 1.12, 2.04);
-  addHair(neck.part, head.part, tail.part, detailed);
+  addHair(tail.part, detailed, { neck: neck.part, head: head.part });
 
   // Fade a small contact shadow under each foot as it lifts off the floor.
-  const shadow = new THREE.RingGeometry(0, 1, 32, 8);
-  const shadowPosition = shadow.getAttribute('position');
-  const falloff = new THREE.Float32BufferAttribute(
-    new Float32Array(shadowPosition.count * 4),
-    4,
-  );
-  const point = new THREE.Vector3();
-  for (let i = 0; i < falloff.count; i++) {
-    const radius = point.fromBufferAttribute(shadowPosition, i).length();
-    falloff.setXYZW(i, 1, 1, 1, (1 - radius * radius) ** 4);
-  }
-  shadow.setAttribute('color', falloff);
-  const shadowMaterial = new THREE.MeshBasicMaterial({
-    color: 0x301c0f,
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-  });
   if (detailed) {
     const ambient = new THREE.Mesh(shadow, shadowMaterial);
     ambient.rotation.x = -Math.PI / 2;
@@ -365,6 +324,70 @@ export function createHorse(detailed: boolean) {
     ambient.material.opacity = 0.16;
     horse.add(ambient);
   }
+  const { legs, poseLegs } = addHorseLegs(horse, parts, profiles, false);
+  if (detailed) {
+    horse.updateMatrixWorld();
+    const skin = createSkin(profiles, coat, body, neck.pivot, legs);
+    skin.receiveShadow = true;
+    horse.add(skin);
+  }
+
+  horse.add(apple);
+  horse.traverse((object) => {
+    if (object instanceof THREE.Mesh && object.geometry !== shadow)
+      object.castShadow = true;
+  });
+
+  function pose(
+    time: number,
+    stride: number,
+    walking: boolean,
+    treat: Treat | null,
+    progress: number,
+  ) {
+    const pet = treat === 'pet' ? Math.sin(progress * Math.PI) : 0;
+    const feed = treat === 'feed' ? Math.sin(progress * Math.PI) : 0;
+    const chew = Math.sin(progress * 12 * Math.PI) * feed;
+    apple.visible = treat === 'feed' && progress < 0.66;
+    apple.position.set(-2.11, 1.24 + 0.22 * feed, 0);
+    apple.scale.setScalar(1 - THREE.MathUtils.smoothstep(progress, 0.39, 0.66));
+    body.position.y = walking
+      ? 0.028 * Math.cos(2 * stride)
+      : 0.007 * Math.sin(time * 2);
+    neck.pivot.rotation.z =
+      0.4 * feed - 0.095 * pet + (walking ? Math.sin(stride * 2) * 0.042 : 0);
+    head.pivot.rotation.z =
+      0.08 * pet + 0.037 * chew + 0.019 * Math.sin(time * 1.7);
+    head.pivot.rotation.y = pet * 0.25;
+    lip.position.y = 2.047 - 0.032 * Math.abs(chew);
+    tail.pivot.rotation.x = (0.09 + 0.26 * pet) * Math.sin(2.5 * time);
+    tail.pivot.rotation.z = 0.032 * Math.sin(1.8 * time) + pet * 0.09;
+    for (const ear of ears)
+      ear.rotation.z = -0.46 * pet + 0.07 * Math.sin(time * 3);
+    const blink = Math.max(0, 1 - Math.abs((time % 4.8) - 3.6) * 10);
+    for (const lid of eyes) lid.scale.y = 1 - Math.max(blink, pet) * 0.95;
+    poseLegs(stride, walking);
+  }
+  return { horse, pose };
+}
+
+export function addHorseLegs(
+  horse: THREE.Group,
+  parts: ReturnType<typeof createHorseParts>,
+  profiles: Profile[],
+  hindOnly: boolean,
+) {
+  const {
+    detailed,
+    joint,
+    shape,
+    coat,
+    white,
+    charcoal,
+    shadow,
+    shadowMaterial,
+  } = parts;
+  const horn = new THREE.MeshPhongMaterial({ color: 0x453930, shininess: 11 });
   const solePoint = new THREE.Vector3();
   const legs: {
     upper: THREE.Bone;
@@ -376,7 +399,7 @@ export function createHorse(detailed: boolean) {
     side: number;
   }[] = [];
   for (const side of [-1, 1]) {
-    for (const front of [true, false]) {
+    for (const front of hindOnly ? [false] : [true, false]) {
       const z = side * 0.23;
       const knee = front ? -0.915 : 1.03;
       const ankle = knee + (front ? 0.031 : -0.054);
@@ -398,7 +421,7 @@ export function createHorse(detailed: boolean) {
         [front ? -0.678 : 0.782, 2.163, 0.055, 0.045, z],
       ];
       if (detailed) {
-        muscle(upper.part, [...cannon, ...thigh]);
+        profiles.push(profile([...cannon, ...thigh]));
       } else {
         shape(upper.part, coat, [[knee, 0.758, 0.061, 0.055, z], ...thigh]);
         shape(lower.part, coat, [...cannon, [knee, 0.845, 0.09, 0.079, z]]);
@@ -433,59 +456,7 @@ export function createHorse(detailed: boolean) {
     }
   }
 
-  if (detailed) {
-    horse.updateMatrixWorld();
-    const skin = createSkin(profiles, coat, body, neck.pivot, legs);
-    skin.receiveShadow = true;
-    horse.add(skin);
-  }
-
-  const apple = new THREE.Group();
-  horse.add(apple);
-  const red = new THREE.MeshPhongMaterial({ color: 0xd92312, shininess: 33 });
-  for (const side of [-1, 1]) {
-    oval(apple, red, [side * 0.039, 0, 0], [0.098, 0.122, 0.132]);
-  }
-  oval(apple, dark, [0, 0.124, 0], [0.01, 0.063, 0.01]).rotation.z = 0.22;
-  oval(
-    apple,
-    new THREE.MeshPhongMaterial({ color: 0x61902b }),
-    [0.052, 0.151, 0],
-    [0.074, 0.035, 0.03],
-  ).rotation.z = 0.45;
-  horse.traverse((object) => {
-    if (object instanceof THREE.Mesh && object.geometry !== shadow)
-      object.castShadow = true;
-  });
-
-  function pose(
-    time: number,
-    stride: number,
-    walking: boolean,
-    treat: Treat | null,
-    progress: number,
-  ) {
-    const pet = treat === 'pet' ? Math.sin(progress * Math.PI) : 0;
-    const feed = treat === 'feed' ? Math.sin(progress * Math.PI) : 0;
-    const chew = Math.sin(progress * 12 * Math.PI) * feed;
-    apple.visible = treat === 'feed' && progress < 0.66;
-    apple.position.set(-2.11, 1.24 + 0.22 * feed, 0);
-    apple.scale.setScalar(1 - THREE.MathUtils.smoothstep(progress, 0.39, 0.66));
-    body.position.y = walking
-      ? 0.028 * Math.cos(2 * stride)
-      : 0.007 * Math.sin(time * 2);
-    neck.pivot.rotation.z =
-      0.4 * feed - 0.095 * pet + (walking ? Math.sin(stride * 2) * 0.042 : 0);
-    head.pivot.rotation.z =
-      0.08 * pet + 0.037 * chew + 0.019 * Math.sin(time * 1.7);
-    head.pivot.rotation.y = pet * 0.25;
-    lip.position.y = 2.047 - 0.032 * Math.abs(chew);
-    tail.pivot.rotation.x = (0.09 + 0.26 * pet) * Math.sin(2.5 * time);
-    tail.pivot.rotation.z = 0.032 * Math.sin(1.8 * time) + pet * 0.09;
-    for (const ear of ears)
-      ear.rotation.z = -0.46 * pet + 0.07 * Math.sin(time * 3);
-    const blink = Math.max(0, 1 - Math.abs((time % 4.8) - 3.6) * 10);
-    for (const lid of eyes) lid.scale.y = 1 - Math.max(blink, pet) * 0.95;
+  function poseLegs(stride: number, walking: boolean) {
     for (const leg of legs) {
       // Four-beat walk: each hind foot leads the forefoot on its side.
       const phase =
@@ -505,5 +476,5 @@ export function createHorse(detailed: boolean) {
       leg.contact.material.opacity = 0.48 * (1 - Math.abs(flex));
     }
   }
-  return { horse, pose };
+  return { legs, poseLegs };
 }

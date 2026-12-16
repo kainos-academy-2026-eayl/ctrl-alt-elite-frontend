@@ -650,6 +650,26 @@ describe('frontend routes', () => {
   });
 
   describe('GET /search (server-rendered)', () => {
+    it('opens the Hombat for the exact name without searching products', async () => {
+      const res = await fetch(`${base}/search?q=%20HoMbAt%20`, {
+        redirect: 'manual',
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), '/hombat');
+      assert.deepEqual(searchRequests, []);
+
+      const hombat = await fetch(`${base}/hombat`);
+      assert.equal(hombat.status, 200);
+      const html = await hombat.text();
+      assert.match(html, /src="\/client\/hombat\.js"/);
+      assert.match(html, /Spin the Hombat.*three John balloons/);
+      assert.match(html, /id="pop"/);
+      assert.doesNotMatch(html, /<nav|<footer/);
+
+      await fetch(`${base}/search?q=hombat+shirt`, { redirect: 'manual' });
+      assert.deepEqual(searchRequests, ['hombat shirt']);
+    });
+
     it('redirects horse. to the standalone animation without searching products', async () => {
       const res = await fetch(`${base}/search?q=%20Horse.%20`, {
         redirect: 'manual',
@@ -662,6 +682,7 @@ describe('frontend routes', () => {
       assert.equal(horse.status, 200);
       const html = await horse.text();
       assert.match(html, /src="\/client\/horse\.js"/);
+      assert.doesNotMatch(html, /id="pop"/);
       assert.match(html, /<a href="\/">.*Back to home/);
       assert.doesNotMatch(html, /<nav|<footer/);
     });

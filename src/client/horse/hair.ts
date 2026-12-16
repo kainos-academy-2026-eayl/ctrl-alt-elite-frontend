@@ -71,10 +71,9 @@ function fibreMap(random: () => number) {
 }
 
 export function addHair(
-  neck: THREE.Group,
-  head: THREE.Group,
   tail: THREE.Group,
   detailed: boolean,
+  mane?: { neck: THREE.Group; head: THREE.Group },
 ): void {
   let seed = 3719;
   function random() {
@@ -202,58 +201,61 @@ export function addHair(
     }
   }
 
-  const guides = maneGuides.map(
-    (points) =>
-      new THREE.CatmullRomCurve3(
-        points.map((point) => new THREE.Vector3(...point)),
-      ),
-  );
-  const count = detailed ? 32 : 8;
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      const phase = 12 * t + side + random() * 0.8;
-      const points = guides.map((guide, row) => {
-        const p = guide.getPoint(t);
-        p.x += 0.005 * row * Math.sin(phase + row * 1.6);
-        // Cross the roots beneath the part so no seam opens along the crest.
-        p.z = side * (row ? p.z + 0.003 * row * Math.cos(phase + row) : -0.029);
-        return p;
-      });
-      const reach =
-        (side > 0 ? 0.88 : 0.71) + random() * 0.11 + 0.045 * Math.sin(phase);
+  if (mane) {
+    const guides = maneGuides.map(
+      (points) =>
+        new THREE.CatmullRomCurve3(
+          points.map((point) => new THREE.Vector3(...point)),
+        ),
+    );
+    const count = detailed ? 32 : 8;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const phase = 12 * t + side + random() * 0.8;
+        const points = guides.map((guide, row) => {
+          const p = guide.getPoint(t);
+          p.x += 0.005 * row * Math.sin(phase + row * 1.6);
+          // Cross the roots beneath the part so no seam opens along the crest.
+          p.z =
+            side * (row ? p.z + 0.003 * row * Math.cos(phase + row) : -0.029);
+          return p;
+        });
+        const reach =
+          (side > 0 ? 0.88 : 0.71) + random() * 0.11 + 0.045 * Math.sin(phase);
+        lock(
+          points,
+          (1.12 + random() * 0.32) / count,
+          0.024 + random() * 0.011,
+          Math.min(1, reach),
+          t * 1.9,
+          side,
+        );
+      }
+    }
+    attach(mane.neck);
+
+    const fringe = detailed ? 11 : 3;
+    for (let i = 0; i < fringe; i++) {
+      const s = (2 * i) / (fringe - 1) - 1;
+      const curl = random() * 0.038;
+      const points = [
+        new THREE.Vector3(-1.457, 2.887, s * 0.045),
+        new THREE.Vector3(-1.554, 2.926 + curl, s * 0.059),
+        new THREE.Vector3(-1.674, 2.883 + curl, s * 0.088),
+        new THREE.Vector3(-1.744 - curl, 2.827, s * 0.102 + 0.022),
+        new THREE.Vector3(-1.827 - curl, 2.731, s * 0.088 + 0.044),
+        new THREE.Vector3(-1.927, 2.611, s * 0.07 + 0.023 + curl),
+      ];
       lock(
         points,
-        (1.12 + random() * 0.32) / count,
-        0.024 + random() * 0.011,
-        Math.min(1, reach),
-        t * 1.9,
-        side,
+        0.26 / fringe,
+        0.019,
+        0.98 - 0.19 * Math.abs(s) + random() * 0.02,
       );
     }
+    attach(mane.head);
   }
-  attach(neck);
-
-  const fringe = detailed ? 11 : 3;
-  for (let i = 0; i < fringe; i++) {
-    const s = (2 * i) / (fringe - 1) - 1;
-    const curl = random() * 0.038;
-    const points = [
-      new THREE.Vector3(-1.457, 2.887, s * 0.045),
-      new THREE.Vector3(-1.554, 2.926 + curl, s * 0.059),
-      new THREE.Vector3(-1.674, 2.883 + curl, s * 0.088),
-      new THREE.Vector3(-1.744 - curl, 2.827, s * 0.102 + 0.022),
-      new THREE.Vector3(-1.827 - curl, 2.731, s * 0.088 + 0.044),
-      new THREE.Vector3(-1.927, 2.611, s * 0.07 + 0.023 + curl),
-    ];
-    lock(
-      points,
-      0.26 / fringe,
-      0.019,
-      0.98 - 0.19 * Math.abs(s) + random() * 0.02,
-    );
-  }
-  attach(head);
 
   // Keep a dense core inside the twisting outer fall, from dock to fetlocks.
   const dock = [

@@ -36,11 +36,17 @@ const en = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Back to home',
   'horse.spin': 'Spin the horse',
-  'horse.walk': 'Walk',
-  'horse.pet': 'Pet',
-  'horse.feed': 'Feed',
-  'horse.reset': 'Reset view',
-  'horse.help':
+  'hombat.spin':
+    'Spin the Hombat, half wombat and half horse, with three John balloons',
+  'hombat.pop': 'Pop',
+  'hombat.popped': 'Pop! The Johns always come back.',
+  'hombat.happy': 'The Hombat nuzzles your hand and swishes its tail.',
+  'hombat.eating': 'Crunch, crunch... The Hombat is eating an apple.',
+  'animal.walk': 'Walk',
+  'animal.pet': 'Pet',
+  'animal.feed': 'Feed',
+  'animal.reset': 'Reset view',
+  'animal.help':
     'Drag to rotate · Scroll or pinch to zoom · Tap to pause or resume',
   'horse.happy': 'The horse leans into your hand.',
   'horse.eating': 'Crunch, crunch... The horse is eating an apple.',

@@ -27,11 +27,17 @@ const fr: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Retour à l’accueil',
   'horse.spin': 'Faire tourner le cheval',
-  'horse.walk': 'Marcher',
-  'horse.pet': 'Caresser',
-  'horse.feed': 'Nourrir',
-  'horse.reset': 'Réinitialiser la vue',
-  'horse.help':
+  'hombat.spin':
+    'Faire tourner le Hombat, mi-wombat, mi-cheval, et ses trois ballons John',
+  'hombat.pop': 'Éclater',
+  'hombat.popped': 'Pop ! Les John reviennent toujours.',
+  'hombat.happy': 'Le Hombat se blottit contre votre main et agite la queue.',
+  'hombat.eating': 'Croc, croc... Le Hombat mange une pomme.',
+  'animal.walk': 'Marcher',
+  'animal.pet': 'Caresser',
+  'animal.feed': 'Nourrir',
+  'animal.reset': 'Réinitialiser la vue',
+  'animal.help':
     'Glissez pour tourner · Défilez ou pincez pour zoomer · Touchez pour mettre en pause ou reprendre',
   'horse.happy': 'Le cheval se blottit contre votre main.',
   'horse.eating': 'Croc, croc... Le cheval mange une pomme.',

@@ -30,9 +30,13 @@ export class SearchController {
 
   show = async (req: Request, res: Response): Promise<void> => {
     const searchTerm = normaliseSearchTerm(req.query.q);
-    if (searchTerm.toLowerCase() === 'horse.') {
-      res.redirect('/horse');
-      return;
+    switch (searchTerm.toLowerCase()) {
+      case 'horse.':
+        res.redirect('/horse');
+        return;
+      case 'hombat':
+        res.redirect('/hombat');
+        return;
     }
     const filters = readFilterQuery(req.query);
     const basketPromise = this.getHeaderBasket(req);

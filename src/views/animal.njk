@@ -4,34 +4,40 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <title>horse.</title>
+  <title>{% if animal == 'horse' %}horse.{% else %}Hombat{% endif %}</title>
   <link rel="stylesheet" href="/assets/tokens.css" />
   <link rel="stylesheet" href="/assets/motion.css" />
-  <link rel="stylesheet" href="/assets/horse.css" />
-  <script src="/client/horse.js" defer></script>
+  <link rel="stylesheet" href="/assets/animal.css" />
+  <script src="/client/{{ animal }}.js" defer></script>
 </head>
-<body>
+<body class="{{ animal }}">
   <a href="/"><span aria-hidden="true">&larr;</span> {{ t('site.backToHome') }}</a>
   <main>
-    <button id="horse" type="button" aria-label="{{ t('horse.spin') }}" aria-pressed="false" aria-describedby="hint"></button>
+    <button id="{{ animal }}" class="animal" type="button" aria-label="{{ t(animal ~ '.spin') }}" aria-pressed="false" aria-describedby="hint"></button>
     <div class="controls">
       <button type="button" id="walk" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9C2 2 10 0 10 8v4H4zm1 6h5v1a2.5 2.5 0 0 1-5 0zm9-3c0-7 8-5 6 2l-1 2h-5zm0 7h5v1a2.5 2.5 0 0 1-5 0z"/></svg>
-        {{ t('horse.walk') }}
+        {{ t('animal.walk') }}
       </button>
-      <button type="button" id="pet" data-response="{{ t('horse.happy') }}">
+      <button type="button" id="pet" data-response="{{ t(animal ~ '.happy') }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.3C-1.5 6.5 6 0 12 6.5 18 0 25.5 6.5 20.5 12.3Z"/></svg>
-        {{ t('horse.pet') }}
+        {{ t('animal.pet') }}
       </button>
-      <button type="button" id="feed" data-response="{{ t('horse.eating') }}">
+      <button type="button" id="feed" data-response="{{ t(animal ~ '.eating') }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8C2 3 1 14 6 20c2 3 4 1 6 1s4 2 6-1C23 14 22 3 12 8Zm0 0q0-4-3-6m4 3q1-4 6-3-2 4-6 3Z"/></svg>
-        {{ t('horse.feed') }}
+        {{ t('animal.feed') }}
       </button>
-      <button type="button" id="reset" title="{{ t('horse.reset') }}" aria-label="{{ t('horse.reset') }}">
+      {% if animal == 'hombat' %}
+      <button type="button" id="pop" data-response="{{ t('hombat.popped') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.6 6.3L21 6l-3.3 6 4.3 5-7-1-3 6-2.8-6L2 17l4.3-5L3 6l6.4 2.3Z"/></svg>
+        {{ t('hombat.pop') }}
+      </button>
+      {% endif %}
+      <button type="button" id="reset" title="{{ t('animal.reset') }}" aria-label="{{ t('animal.reset') }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
       </button>
     </div>
-    <p id="hint" role="status" data-help="{{ t('horse.help') }}">{{ t('horse.help') }}</p>
+    <p id="hint" role="status" data-help="{{ t('animal.help') }}">{{ t('animal.help') }}</p>
   </main>
 </body>
 </html>

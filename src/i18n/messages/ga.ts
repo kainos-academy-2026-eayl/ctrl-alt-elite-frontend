@@ -27,11 +27,18 @@ const ga: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Ar ais chuig an leathanach baile',
   'horse.spin': 'Cas an capall',
-  'horse.walk': 'Siúil',
-  'horse.pet': 'Cuimil',
-  'horse.feed': 'Beathaigh',
-  'horse.reset': 'Athshocraigh an radharc',
-  'horse.help':
+  'hombat.spin':
+    'Cas an Hombat, leath-vombat agus leathchapall, le trí bhalún John',
+  'hombat.pop': 'Pléasc',
+  'hombat.popped': 'Pléasc! Tagann balúin John ar ais i gcónaí.',
+  'hombat.happy':
+    'Cuimlíonn an Hombat a shrón de do lámh agus croitheann sé a eireaball.',
+  'hombat.eating': 'Cnog, cnag... Tá an Hombat ag ithe úill.',
+  'animal.walk': 'Siúil',
+  'animal.pet': 'Cuimil',
+  'animal.feed': 'Beathaigh',
+  'animal.reset': 'Athshocraigh an radharc',
+  'animal.help':
     'Tarraing le casadh · Scrollaigh nó fáisc le zúmáil · Tapáil le sos a chur air nó leanúint ar aghaidh',
   'horse.happy': 'Luíonn an capall isteach i do lámh.',
   'horse.eating': 'Cnog, cnag... Tá an capall ag ithe úill.',

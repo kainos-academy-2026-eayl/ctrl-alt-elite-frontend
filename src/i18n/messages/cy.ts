@@ -26,11 +26,18 @@ const cy: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': "Yn ôl i'r hafan",
   'horse.spin': 'Troelli’r ceffyl',
-  'horse.walk': 'Cerdded',
-  'horse.pet': 'Mwytho',
-  'horse.feed': 'Bwydo',
-  'horse.reset': 'Ailosod yr olygfa',
-  'horse.help':
+  'hombat.spin':
+    'Troelli’r Hombat, hanner wombat a hanner ceffyl, gyda thri balŵn John',
+  'hombat.pop': 'Byrstio',
+  'hombat.popped': 'Pop! Mae balŵns John bob amser yn dod yn ôl.',
+  'hombat.happy':
+    'Mae’r Hombat yn swatio yn erbyn eich llaw ac yn chwifio ei gynffon.',
+  'hombat.eating': 'Crensh, crensh... Mae’r Hombat yn bwyta afal.',
+  'animal.walk': 'Cerdded',
+  'animal.pet': 'Mwytho',
+  'animal.feed': 'Bwydo',
+  'animal.reset': 'Ailosod yr olygfa',
+  'animal.help':
     'Llusgwch i droi · Sgroliwch neu binsiwch i chwyddo · Tapiwch i oedi neu barhau',
   'horse.happy': 'Mae’r ceffyl yn pwyso yn erbyn eich llaw.',
   'horse.eating': 'Crensh, crensh... Mae’r ceffyl yn bwyta afal.',
