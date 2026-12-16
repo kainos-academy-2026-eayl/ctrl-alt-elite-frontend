@@ -2,6 +2,10 @@
 
 The web frontend for Ctrl-Alt-Elite. A Node.js 22 / TypeScript Express service that serves the static pages and proxies `/api/*` requests to the backend.
 
+Select the star beside the storefront footer copyright to open Astra 6.3’s
+Corner. It combines localised lines into three-line poems in the browser,
+without an AI service. Choose **Write another** for a fresh poem.
+
 ## Image vulnerability scan
 
 [The CI workflow](.github/workflows/ci.yml) scans the built image with Trivy and

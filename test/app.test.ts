@@ -1420,12 +1420,11 @@ describe('frontend routes', () => {
         html,
         /<a class="button button-secondary" href="\/products\/database-product" aria-label="View details of Backend Product">View details/,
       );
-      assert.doesNotMatch(
-        withoutAccessibilityMenu(html),
-        /<dialog|data-category-filter/,
-      );
+      assert.deepEqual(html.match(/<dialog\b[^>]*>/g), [
+        '<dialog class="astra" aria-labelledby="astra-title" aria-describedby="astra-poem">',
+      ]);
       assertOnlySharedNavigationScript(withoutAccessibilityMenu(html));
-      assert.doesNotMatch(html, /<dialog|data-category-filter/);
+      assert.doesNotMatch(html, /data-category-filter/);
     });
 
     it('shows stock quantities and disables unavailable products', async () => {

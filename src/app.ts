@@ -29,6 +29,7 @@ import {
 } from './middleware/rateLimit';
 import { requestLogger } from './middleware/requestLogger';
 import { requireSameOrigin } from './middleware/requireSameOrigin';
+import { securityHeaders } from './middleware/securityHeaders';
 import {
   addSiteNavigationGlobal,
   createSiteNavigationMiddleware,
@@ -122,6 +123,7 @@ export function createApp(
   app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
   app.use(helmet.xContentTypeOptions());
   app.use(requestLogger);
+  app.use(securityHeaders);
   app.use(
     helmet.contentSecurityPolicy({
       useDefaults: false,
