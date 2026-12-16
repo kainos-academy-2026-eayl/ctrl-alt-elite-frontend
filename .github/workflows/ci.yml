@@ -396,7 +396,6 @@ jobs:
             < Dockerfile
       - name: Build image
         run: docker build -t ctrl-alt-elite-frontend:${{ github.sha }} .
-      - name: Smoke-test built image
       - name: Sign in to Azure
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
