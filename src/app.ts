@@ -41,6 +41,7 @@ import { PostcodeService } from './services/postcodeService';
 import { ProductService } from './services/productService';
 import { ProductTranslationService } from './services/productTranslationService';
 import { ProfileService } from './services/profile-service';
+import { animals } from './util/animals';
 import { createApiProxy } from './util/apiProxy';
 import { createCustomerGuard } from './util/customerGuard';
 import { LoginSession } from './util/loginSession';
@@ -196,10 +197,12 @@ export function createApp(
     createPreferencesMiddleware(new ProductTranslationService(backendOrigin)),
   );
   app.use('/preferences', createPreferencesRouter());
-  app.get('/horse', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.render('horse');
-  });
+  for (const animal of animals) {
+    app.get(`/${animal}`, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.render('animal', { animal });
+    });
+  }
   app.use(
     createSiteNavigationMiddleware({
       backendOrigin,

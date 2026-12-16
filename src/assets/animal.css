@@ -43,7 +43,7 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-#horse {
+.animal {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -59,11 +59,11 @@ a:focus-visible {
   -webkit-touch-callout: none;
 }
 
-#horse:active {
+.animal:active {
   cursor: grabbing;
 }
 
-#horse > * {
+.animal > * {
   position: absolute;
   inset: 0;
   width: 100%;

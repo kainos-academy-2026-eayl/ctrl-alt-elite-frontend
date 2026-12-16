@@ -25,14 +25,17 @@ const en = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Back to home',
   'horse.spin': 'Spin the horse',
-  'horse.walk': 'Walk',
-  'horse.pet': 'Pet',
-  'horse.feed': 'Feed',
-  'horse.reset': 'Reset view',
-  'horse.help':
+  'animal.walk': 'Walk',
+  'animal.pet': 'Pet',
+  'animal.feed': 'Feed',
+  'animal.reset': 'Reset view',
+  'animal.help':
     'Drag to rotate · Scroll or pinch to zoom · Tap to pause or resume',
   'horse.happy': 'The horse leans into your hand.',
   'horse.eating': 'Crunch, crunch... The horse is eating an apple.',
+  'wombat.spin': 'Spin the wombat',
+  'wombat.happy': 'The wombat nuzzles your hand.',
+  'wombat.eating': 'Crunch, crunch... The wombat is eating an apple.',
   'site.home.link': 'Home',
 
   // Floating accessibility, language and currency menu

@@ -1,6 +1,5 @@
 import './i18n';
 import { t } from '../i18n/runtime';
-import { isHorseSearch } from '../util/horseSearch';
 import { launchEasterEgg } from './easterEgg';
 import { type HeaderScrollState, nextHeaderState } from './headerScroll';
 import { createKeySequence, KONAMI_CODE } from './keySequence';
@@ -101,14 +100,9 @@ if (siteHeader) {
   });
 }
 
-const searchInput = document.querySelector<HTMLInputElement>('#search-input');
-searchInput?.addEventListener('input', (event) => {
-  if (event instanceof InputEvent && event.isComposing) return;
-  if (isHorseSearch(searchInput.value)) window.location.assign('/horse');
-});
-
 // Keyboard shortcuts: "/" jumps to search; Ctrl+Alt+E or the Konami code
 // starts the easter egg. None of them fire while typing in a field.
+const searchInput = document.querySelector<HTMLInputElement>('#search-input');
 const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||

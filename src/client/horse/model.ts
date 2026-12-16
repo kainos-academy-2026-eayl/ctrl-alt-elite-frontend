@@ -1,28 +1,9 @@
 import * as THREE from 'three';
+import { createParts, type Treat } from '../animals/parts';
+import { type Profile, profile, type Ring } from '../animals/surface';
 import { createCoat } from './coat';
 import { addHair } from './hair';
-import { createSkin, type Profile } from './skin';
-
-type Ring = [x: number, y: number, radius: number, depth: number, z?: number];
-type Point = [number, number, number];
-
-export type Treat = 'pet' | 'feed';
-
-function profile(rings: Ring[], alongBack: boolean): Profile {
-  return {
-    centres: new THREE.CatmullRomCurve3(
-      rings.map(([x, y, , , z]) => new THREE.Vector3(x, y, z)),
-      false,
-      'catmullrom',
-    ),
-    radii: new THREE.CatmullRomCurve3(
-      rings.map(([, , r, d]) => new THREE.Vector3(r, d, 0)),
-      false,
-      'catmullrom',
-    ),
-    alongBack,
-  };
-}
+import { createSkin } from './skin';
 
 export function createHorse(detailed: boolean) {
   const horse = new THREE.Group();
@@ -55,38 +36,7 @@ export function createHorse(detailed: boolean) {
     specular: 0xccc9c4,
   });
   const glint = new THREE.MeshBasicMaterial({ color: 0xfffaf2 });
-  const sphere = new THREE.SphereGeometry(
-    1,
-    detailed ? 40 : 8,
-    detailed ? 24 : 6,
-  );
-
-  function oval(
-    parent: THREE.Object3D,
-    material: THREE.Material,
-    centre: Point,
-    size: Point,
-  ) {
-    const mesh = new THREE.Mesh(sphere, material);
-    mesh.position.set(...centre);
-    mesh.scale.set(...size);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  function crease(
-    parent: THREE.Group,
-    points: Point[],
-    width: number,
-    material: THREE.Material,
-  ) {
-    const curve = new THREE.CatmullRomCurve3(
-      points.map((p) => new THREE.Vector3(...p)),
-    );
-    parent.add(
-      new THREE.Mesh(new THREE.TubeGeometry(curve, 18, width, 6), material),
-    );
-  }
+  const { oval, crease, apple, shadow, shadowMaterial } = createParts(detailed);
 
   // Profiles use standing coordinates. Move the pivot without moving the mesh.
   function joint(parent: THREE.Object3D, x: number, y: number) {
@@ -340,24 +290,6 @@ export function createHorse(detailed: boolean) {
   addHair(neck.part, head.part, tail.part, detailed);
 
   // Fade a small contact shadow under each foot as it lifts off the floor.
-  const shadow = new THREE.RingGeometry(0, 1, 32, 8);
-  const shadowPosition = shadow.getAttribute('position');
-  const falloff = new THREE.Float32BufferAttribute(
-    new Float32Array(shadowPosition.count * 4),
-    4,
-  );
-  const point = new THREE.Vector3();
-  for (let i = 0; i < falloff.count; i++) {
-    const radius = point.fromBufferAttribute(shadowPosition, i).length();
-    falloff.setXYZW(i, 1, 1, 1, (1 - radius * radius) ** 4);
-  }
-  shadow.setAttribute('color', falloff);
-  const shadowMaterial = new THREE.MeshBasicMaterial({
-    color: 0x301c0f,
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-  });
   if (detailed) {
     const ambient = new THREE.Mesh(shadow, shadowMaterial);
     ambient.rotation.x = -Math.PI / 2;
@@ -440,19 +372,7 @@ export function createHorse(detailed: boolean) {
     horse.add(skin);
   }
 
-  const apple = new THREE.Group();
   horse.add(apple);
-  const red = new THREE.MeshPhongMaterial({ color: 0xd92312, shininess: 33 });
-  for (const side of [-1, 1]) {
-    oval(apple, red, [side * 0.039, 0, 0], [0.098, 0.122, 0.132]);
-  }
-  oval(apple, dark, [0, 0.124, 0], [0.01, 0.063, 0.01]).rotation.z = 0.22;
-  oval(
-    apple,
-    new THREE.MeshPhongMaterial({ color: 0x61902b }),
-    [0.052, 0.151, 0],
-    [0.074, 0.035, 0.03],
-  ).rotation.z = 0.45;
   horse.traverse((object) => {
     if (object instanceof THREE.Mesh && object.geometry !== shadow)
       object.castShadow = true;

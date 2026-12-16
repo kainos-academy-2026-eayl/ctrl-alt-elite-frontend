@@ -582,27 +582,38 @@ describe('frontend routes', () => {
   });
 
   describe('GET /search (server-rendered)', () => {
-    it('redirects horse. to the standalone animation without searching products', async () => {
-      const res = await fetch(`${base}/search?q=%20Horse.%20`, {
-        redirect: 'manual',
+    for (const animal of ['horse', 'wombat']) {
+      it(`redirects ${animal}. to its standalone animation without searching products`, async () => {
+        const res = await fetch(
+          `${base}/search?q=%20${animal.toUpperCase()}.%20`,
+          {
+            redirect: 'manual',
+          },
+        );
+        assert.equal(res.status, 302);
+        assert.equal(res.headers.get('location'), `/${animal}`);
+        assert.deepEqual(searchRequests, []);
+
+        const page = await fetch(`${base}/${animal}`);
+        assert.equal(page.status, 200);
+        const html = await page.text();
+        assert.ok(html.includes(`src="/client/${animal}.js"`));
+        assert.ok(html.includes(`aria-label="Spin the ${animal}"`));
+        assert.match(html, /<a href="\/">.*Back to home/);
+        assert.doesNotMatch(html, /<nav|<footer/);
       });
-      assert.equal(res.status, 302);
-      assert.equal(res.headers.get('location'), '/horse');
-      assert.deepEqual(searchRequests, []);
+    }
 
-      const horse = await fetch(`${base}/horse`);
-      assert.equal(horse.status, 200);
-      const html = await horse.text();
-      assert.match(html, /src="\/client\/horse\.js"/);
-      assert.match(html, /<a href="\/">.*Back to home/);
-      assert.doesNotMatch(html, /<nav|<footer/);
-    });
-
-    it('keeps horse without the full stop as a normal search', async () => {
-      const res = await fetch(`${base}/search?q=horse`, { redirect: 'manual' });
-      assert.equal(res.status, 200);
-      assert.deepEqual(searchRequests, ['horse']);
-    });
+    it.each(['horse', 'wombat', 'wombat.jpg'])(
+      'keeps %s as a normal search',
+      async (term) => {
+        const res = await fetch(`${base}/search?q=${term}`, {
+          redirect: 'manual',
+        });
+        assert.equal(res.status, 200);
+        assert.deepEqual(searchRequests, [term]);
+      },
+    );
 
     it('shows matching products with Add to Basket forms', async () => {
       const res = await fetch(`${base}/search?q=shirt`);
