@@ -497,6 +497,107 @@ h1 {
   outline-color: var(--cae-highlight);
 }
 
+.astra-star {
+  background: transparent;
+  color: var(--cae-chrome-text);
+  border: 0;
+  cursor: pointer;
+  font-size: 1.2rem;
+  padding: 0.5rem;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .astra-star {
+    transition: transform 300ms ease;
+  }
+
+  .astra-star:is(:hover, :focus-visible) {
+    transform: rotate(45deg) scale(1.25);
+  }
+}
+
+.astra {
+  --margin: clamp(1.5rem, 7vw, 3rem);
+  width: min(32rem, 92vw);
+  padding: 2rem 1.25rem 2rem var(--margin);
+  background:
+    linear-gradient(135deg, #e2d6b8 50%, transparent 51%) bottom right / 2rem
+    2rem no-repeat,
+    linear-gradient(#d8908066, #d8908066) calc(var(--margin) - 0.7rem) 0 / 1px
+    100% no-repeat,
+    linear-gradient(105deg, #f8efd7, #fffdf3 24%, #fcf6e5);
+  color: #20385d;
+  border: none;
+  border-radius: 2px;
+  box-shadow:
+    3px 4px #e4dcc6,
+    6px 8px #faf4de,
+    0 18px 48px #10182b55;
+  font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", Georgia, serif;
+}
+
+.astra::backdrop {
+  background: rgb(15 25 38 / 48%);
+  backdrop-filter: blur(4px);
+}
+
+.astra h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 2rem 0 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: clamp(1.3rem, 5vw, 1.7rem);
+  transform: rotate(-2deg);
+}
+
+.astra svg {
+  flex: none;
+  color: #a7462e;
+  transform: rotate(9deg);
+}
+
+#astra-poem {
+  white-space: pre-line;
+  font-size: clamp(1.12rem, 4vw, 1.35rem);
+  font-style: italic;
+  line-height: 2.5rem;
+  margin-block: 1.5rem;
+  background: repeating-linear-gradient(
+    transparent 0 calc(2.5rem - 1px),
+    #99b5ca80 calc(2.5rem - 1px) 2.5rem
+  );
+}
+
+.astra button {
+  padding: 0.5rem 0;
+  border: none;
+  background: transparent;
+  color: #943a23;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.2rem;
+}
+
+#astra-write {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.astra button[type="submit"] {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.75rem;
+  font-size: 1.6rem;
+}
+
+.astra button:hover {
+  color: #20385d;
+}
+
 .footer-copyright {
   grid-column: 1 / -1;
   margin: 1rem 0 0;
