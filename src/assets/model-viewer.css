@@ -6,6 +6,10 @@ body {
   font: 600 1rem var(--cae-font-sans);
 }
 
+body.john {
+  background: radial-gradient(ellipse at 45% 40%, #fff, #edf7ff 60%, #cddff3);
+}
+
 a {
   position: absolute;
   z-index: 1;
@@ -43,7 +47,7 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-#horse {
+.stage {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -59,11 +63,11 @@ a:focus-visible {
   -webkit-touch-callout: none;
 }
 
-#horse:active {
+.stage:active {
   cursor: grabbing;
 }
 
-#horse > * {
+.stage > * {
   position: absolute;
   inset: 0;
   width: 100%;

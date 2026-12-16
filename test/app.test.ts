@@ -650,6 +650,26 @@ describe('frontend routes', () => {
   });
 
   describe('GET /search (server-rendered)', () => {
+    it('opens John only for the exact trimmed name, ignoring case', async () => {
+      const res = await fetch(`${base}/search?q=%20JoHn%20`, {
+        redirect: 'manual',
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), '/john');
+      assert.deepEqual(searchRequests, []);
+
+      const john = await fetch(`${base}/john`);
+      assert.equal(john.status, 200);
+      const html = await john.text();
+      assert.match(html, /src="\/client\/john\.js"/);
+      assert.match(html, /id="pop"/);
+      assert.match(html, /id="reset"/);
+      assert.doesNotMatch(html, /id="(?:walk|pet|feed)"/);
+
+      await fetch(`${base}/search?q=johnson`, { redirect: 'manual' });
+      assert.deepEqual(searchRequests, ['johnson']);
+    });
+
     it('redirects horse. to the standalone animation without searching products', async () => {
       const res = await fetch(`${base}/search?q=%20Horse.%20`, {
         redirect: 'manual',

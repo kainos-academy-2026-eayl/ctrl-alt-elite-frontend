@@ -29,8 +29,11 @@ const cy: Partial<Record<string, string>> = {
   'horse.walk': 'Cerdded',
   'horse.pet': 'Mwytho',
   'horse.feed': 'Bwydo',
-  'horse.reset': 'Ailosod yr olygfa',
-  'horse.help':
+  'john.spin': 'Troelli John, y balŵn glas â mwstas',
+  'john.pop': 'Byrstio',
+  'john.popped': 'Pop! Bydd John yn ôl mewn eiliad.',
+  'viewer.reset': 'Ailosod yr olygfa',
+  'viewer.help':
     'Llusgwch i droi · Sgroliwch neu binsiwch i chwyddo · Tapiwch i oedi neu barhau',
   'horse.happy': 'Mae’r ceffyl yn pwyso yn erbyn eich llaw.',
   'horse.eating': 'Crensh, crensh... Mae’r ceffyl yn bwyta afal.',

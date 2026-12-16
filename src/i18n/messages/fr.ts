@@ -30,8 +30,11 @@ const fr: Partial<Record<string, string>> = {
   'horse.walk': 'Marcher',
   'horse.pet': 'Caresser',
   'horse.feed': 'Nourrir',
-  'horse.reset': 'Réinitialiser la vue',
-  'horse.help':
+  'john.spin': 'Faire tourner John, le ballon bleu à moustache',
+  'john.pop': 'Éclater',
+  'john.popped': 'Pop ! John revient dans un instant.',
+  'viewer.reset': 'Réinitialiser la vue',
+  'viewer.help':
     'Glissez pour tourner · Défilez ou pincez pour zoomer · Touchez pour mettre en pause ou reprendre',
   'horse.happy': 'Le cheval se blottit contre votre main.',
   'horse.eating': 'Croc, croc... Le cheval mange une pomme.',

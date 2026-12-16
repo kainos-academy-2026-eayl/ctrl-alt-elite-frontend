@@ -39,8 +39,11 @@ const en = {
   'horse.walk': 'Walk',
   'horse.pet': 'Pet',
   'horse.feed': 'Feed',
-  'horse.reset': 'Reset view',
-  'horse.help':
+  'john.spin': 'Spin John, the blue balloon with a moustache',
+  'john.pop': 'Pop',
+  'john.popped': 'Pop! John will be back in a moment.',
+  'viewer.reset': 'Reset view',
+  'viewer.help':
     'Drag to rotate · Scroll or pinch to zoom · Tap to pause or resume',
   'horse.happy': 'The horse leans into your hand.',
   'horse.eating': 'Crunch, crunch... The horse is eating an apple.',
