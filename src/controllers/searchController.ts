@@ -3,7 +3,6 @@ import type { BasketResponseDto } from '../dtos/basketDto';
 import { t } from '../i18n/runtime';
 import { renderErrorPage } from '../middleware/errorHandler';
 import type { ProductService } from '../services/productService';
-import { isHorseSearch } from '../util/horseSearch';
 import { readFilterQuery } from '../util/productFilters';
 import { buildSearchPage } from '../views/search.page';
 
@@ -31,7 +30,7 @@ export class SearchController {
 
   show = async (req: Request, res: Response): Promise<void> => {
     const searchTerm = normaliseSearchTerm(req.query.q);
-    if (isHorseSearch(searchTerm)) {
+    if (searchTerm.toLowerCase() === 'horse.') {
       res.redirect('/horse');
       return;
     }

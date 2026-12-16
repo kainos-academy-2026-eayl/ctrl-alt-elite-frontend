@@ -159,6 +159,7 @@ stage.addEventListener('click', (event) => {
   cancelTap();
 });
 stage.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   switch (event.key) {
     case 'ArrowLeft':
       controls.rotateLeft(0.15);
