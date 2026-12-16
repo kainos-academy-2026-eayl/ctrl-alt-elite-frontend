@@ -259,10 +259,12 @@ export function createApp(
     createPreferencesMiddleware(new ProductTranslationService(backendOrigin)),
   );
   app.use('/preferences', createPreferencesRouter());
-  app.get('/horse', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.render('horse');
-  });
+  for (const model of ['horse', 'john']) {
+    app.get(`/${model}`, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.render('model-viewer', { model });
+    });
+  }
   app.use(
     createSiteNavigationMiddleware({
       backendOrigin,

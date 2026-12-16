@@ -30,8 +30,11 @@ const ga: Partial<Record<string, string>> = {
   'horse.walk': 'Siúil',
   'horse.pet': 'Cuimil',
   'horse.feed': 'Beathaigh',
-  'horse.reset': 'Athshocraigh an radharc',
-  'horse.help':
+  'john.spin': 'Cas John, an balún gorm a bhfuil croiméal air',
+  'john.pop': 'Pléasc',
+  'john.popped': 'Pléasc! Beidh John ar ais ar ball.',
+  'viewer.reset': 'Athshocraigh an radharc',
+  'viewer.help':
     'Tarraing le casadh · Scrollaigh nó fáisc le zúmáil · Tapáil le sos a chur air nó leanúint ar aghaidh',
   'horse.happy': 'Luíonn an capall isteach i do lámh.',
   'horse.eating': 'Cnog, cnag... Tá an capall ag ithe úill.',
