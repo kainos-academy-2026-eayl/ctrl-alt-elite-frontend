@@ -21,6 +21,8 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+# Use the CA bundle version supplied by the Alpine base image's package repository.
+# hadolint ignore=DL3018
 RUN --mount=type=secret,id=corporate_ca \
     if [ -s /run/secrets/corporate_ca ]; then \
       cat /run/secrets/corporate_ca >> /etc/ssl/certs/ca-certificates.crt; \
