@@ -196,6 +196,10 @@ export function createApp(
     createPreferencesMiddleware(new ProductTranslationService(backendOrigin)),
   );
   app.use('/preferences', createPreferencesRouter());
+  app.get('/horse', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.render('horse');
+  });
   app.use(
     createSiteNavigationMiddleware({
       backendOrigin,

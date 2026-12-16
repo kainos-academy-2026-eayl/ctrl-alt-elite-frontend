@@ -582,6 +582,28 @@ describe('frontend routes', () => {
   });
 
   describe('GET /search (server-rendered)', () => {
+    it('redirects horse. to the standalone animation without searching products', async () => {
+      const res = await fetch(`${base}/search?q=%20Horse.%20`, {
+        redirect: 'manual',
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), '/horse');
+      assert.deepEqual(searchRequests, []);
+
+      const horse = await fetch(`${base}/horse`);
+      assert.equal(horse.status, 200);
+      const html = await horse.text();
+      assert.match(html, /src="\/client\/horse\.js"/);
+      assert.match(html, /<a href="\/">.*Back to home/);
+      assert.doesNotMatch(html, /<nav|<footer/);
+    });
+
+    it('keeps horse without the full stop as a normal search', async () => {
+      const res = await fetch(`${base}/search?q=horse`, { redirect: 'manual' });
+      assert.equal(res.status, 200);
+      assert.deepEqual(searchRequests, ['horse']);
+    });
+
     it('shows matching products with Add to Basket forms', async () => {
       const res = await fetch(`${base}/search?q=shirt`);
       assert.equal(res.status, 200);

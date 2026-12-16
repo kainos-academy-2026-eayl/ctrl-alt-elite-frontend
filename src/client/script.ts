@@ -1,5 +1,6 @@
 import './i18n';
 import { t } from '../i18n/runtime';
+import { isHorseSearch } from '../util/horseSearch';
 import { launchEasterEgg } from './easterEgg';
 import { type HeaderScrollState, nextHeaderState } from './headerScroll';
 import { createKeySequence, KONAMI_CODE } from './keySequence';
@@ -100,6 +101,12 @@ if (siteHeader) {
   });
 }
 
+const searchInput = document.querySelector<HTMLInputElement>('#search-input');
+searchInput?.addEventListener('input', (event) => {
+  if (event instanceof InputEvent && event.isComposing) return;
+  if (isHorseSearch(searchInput.value)) window.location.assign('/horse');
+});
+
 // Keyboard shortcuts: "/" jumps to search; Ctrl+Alt+E or the Konami code
 // starts the easter egg. None of them fire while typing in a field.
 const isTypingTarget = (target: EventTarget | null) =>
@@ -112,8 +119,6 @@ document.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || isTypingTarget(event.target)) return;
   const konamiComplete = konamiCode(event.key);
   if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const searchInput =
-      document.querySelector<HTMLInputElement>('#search-input');
     if (!searchInput) return;
     event.preventDefault();
     // On small screens the search box sits inside the closed menu.
