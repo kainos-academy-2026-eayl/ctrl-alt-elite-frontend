@@ -31,9 +31,13 @@ describe('anti-clickjacking headers', () => {
     const response = await fetch(`${baseUrl}${path}`, { redirect: 'manual' });
 
     assert.equal(response.headers.get('x-frame-options'), 'DENY');
-    assert.equal(
-      response.headers.get('content-security-policy'),
-      "frame-ancestors 'none'",
+    const directives = response.headers
+      .get('content-security-policy')
+      ?.split(';');
+    assert.ok(directives?.includes("frame-ancestors 'none'"));
+    assert.ok(directives?.includes("default-src 'self'"));
+    assert.ok(
+      directives?.includes("form-action 'self' https://checkout.stripe.com"),
     );
   });
 });

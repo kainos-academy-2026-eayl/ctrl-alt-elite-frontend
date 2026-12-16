@@ -123,6 +123,27 @@ export function createApp(
   app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
   app.use(requestLogger);
   app.use(securityHeaders);
+  app.use(
+    helmet.contentSecurityPolicy({
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        styleSrcAttr: ["'unsafe-inline'"],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          ...parseProductImageOrigins(productImageOrigins),
+        ],
+        objectSrc: ["'none'"],
+        baseUri: ["'none'"],
+        frameAncestors: ["'none'"],
+        formAction: ["'self'", `https://${STRIPE_CHECKOUT_HOST}`],
+      },
+    }),
+  );
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
