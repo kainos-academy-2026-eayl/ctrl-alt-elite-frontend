@@ -1,3 +1,41 @@
+import { t } from '../i18n/runtime';
+
+export function initAstra(): void {
+  const star = document.querySelector<HTMLButtonElement>('.astra-star');
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.astra');
+  const poem = document.getElementById('astra-poem');
+  const write = document.getElementById('astra-write');
+  if (!star || !dialog?.showModal || !poem || !write) return;
+
+  const verses = [
+    [t('js.astra.rain'), t('js.astra.moon'), t('js.astra.dawn')],
+    [t('js.astra.thread'), t('js.astra.keys'), t('js.astra.pocket')],
+    [t('js.astra.sky'), t('js.astra.light'), t('js.astra.star')],
+  ];
+  const writePoem = () => {
+    const previous = poem.textContent.split('\n');
+    poem.textContent = verses
+      .map((lines, index) => {
+        const choices = lines.filter((line) => line !== previous[index]);
+        return choices[Math.floor(Math.random() * choices.length)];
+      })
+      .join('\n');
+  };
+
+  star.addEventListener('click', () => {
+    writePoem();
+    dialog.showModal();
+  });
+  write.addEventListener('click', writePoem);
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    dialog.close();
+  });
+  star.hidden = false;
+}
+
 // Ctrl+Alt+E (or the Konami code) easter egg: keycaps rain down the screen and
 // the logo keys light up. Purely decorative, so it is hidden from assistive
 // technology; with reduced motion only the logo lights up.

@@ -2,6 +2,10 @@
 
 The web frontend for Ctrl-Alt-Elite. A Node.js 22 / TypeScript Express service that serves the static pages and proxies `/api/*` requests to the backend.
 
+Select the star beside the storefront footer copyright to open Astra 6.3’s
+Corner. It combines localised lines into three-line poems in the browser,
+without an AI service. Choose **Write another** for a fresh poem.
+
 ## Image vulnerability scan
 
 [The CI workflow](.github/workflows/ci.yml) scans the built image with Trivy and
@@ -80,6 +84,7 @@ Unlike the existing automatic `main` publishing, PR publishing uses the
 | `GET /basket` | Basket page, rendered on the server with no client-side JavaScript: [basketRouter](src/routes/basketRouter.ts) → [BasketController](src/controllers/basketController.ts) → [BasketService](src/services/basketService.ts) (calls the backend `/api/baskets`) → [basket.page.ts](src/views/basket.page.ts) → [basket.njk](src/views/basket.njk). The basket id is kept in an httpOnly `basket_id` cookie. |
 | `GET /products/:id` | Product page, rendered on the server with no client-side JavaScript: [ProductDetailController](src/controllers/productDetailController.ts) → [CatalogService](src/services/catalog-service.ts) (calls the backend `/api/products/:id`) → [product-detail.page.ts](src/views/product-detail.page.ts) → [product-detail.njk](src/views/product-detail.njk). Has an "Add to Basket" form; unknown products show a 404 page. |
 | `GET /search?q=` | Product search, rendered on the server with no client-side JavaScript: [SearchController](src/controllers/searchController.ts) → [ProductService](src/services/productService.ts) (calls the backend `/api/products/search`) → [search.page.ts](src/views/search.page.ts) → [search.njk](src/views/search.njk). Results have "Add to Basket" forms and a **Filter & sort** dropdown (see below). |
+| `GET /horse` | Submit `horse.` (including the full stop) in product search to meet the Three.js horse. Drag to rotate, scroll or pinch to zoom, and tap to pause or resume. Hold to pet, or use the walk, pet, feed and reset controls. With the horse focused, use the arrow keys and `+`/`-` to adjust the view. Reduced motion starts paused. WebGL 2 renders the procedural model at up to 4K UHD (3840×2160), with a simpler SVG version on other browsers. |
 | `GET /products` | Product catalogue ([product.njk](src/views/product.njk)), loaded from the backend `/api/products` by [CatalogController](src/controllers/catalog-controller.ts). Has the same **Filter & sort** dropdown as search, and **View details** links to each product page. |
 | `POST /basket/items` | "Add to Basket" form (`productId`), then redirects to `/basket` |
 | `POST /basket/items/:productId` | Quantity +/− form (`change` = `1` or `-1`), then redirects to `/basket` |
@@ -136,6 +141,20 @@ content and scripts blocks. Pass `currentYear` when rendering for the footer.
 
 The browser submits the login form to `POST /login` as URL-encoded form data.
 The frontend controller calls `BACKEND_ORIGIN/api/auth/login` with JSON.
+Microsoft Entra staff sign-in is optional and disabled by default. When enabled
+on both services, staff use **Sign in with Microsoft**, while customers retain
+the form below. Entra determines when MFA is required; the tenant administrator
+must configure and verify the relevant policies. The site still controls staff
+permissions and only accepts explicitly linked Microsoft identities.
+Staff sign-in requests fresh Microsoft authentication each time. Logging out
+clears the website session but does not sign the user out of other Microsoft apps.
+
+For local testing, configure `ENTRA_STAFF_ENABLED`, `ENTRA_TENANT_ID`,
+`ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`, and `ENTRA_REDIRECT_URI` as described
+in the [backend rollout instructions](../ctrl-alt-elite-backend/README.md).
+The redirect URI must exactly match the app registration; non-local callbacks
+must use HTTPS. Keep client secrets out of the repository and logs. A real Entra
+login and production rollout have not yet been verified.
 A successful backend response produces a `303` redirect based on its `role`:
 `ADMIN` goes to `/admin`, `CUSTOMER_SERVICE` goes to `/admin/customer-service`
 and `CUSTOMER` goes to `/`. A missing or unknown role

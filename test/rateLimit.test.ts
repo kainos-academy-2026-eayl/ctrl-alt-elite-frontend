@@ -1,5 +1,6 @@
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { jwtVerify } from 'jose';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 
@@ -85,6 +86,61 @@ function requestRaw(
 }
 
 describe('rate limiting', () => {
+  it('identifies the same visitor on both login paths and relays backend throttling', async () => {
+    const jwtSecret = 'test-only-client-secret-at-least-32-bytes';
+    const identities: string[] = [];
+    const backend = await listen(
+      createServer((req, res) => {
+        if (req.url === '/api/auth/login') {
+          identities.push(String(req.headers['x-login-client']));
+          res.writeHead(429, {
+            'Retry-After': '120',
+            'content-type': 'application/json',
+          });
+          res.end('{"message":"Too many requests."}');
+          return;
+        }
+        res.end('{"products":[]}');
+      }),
+    );
+    const base = await listen(
+      createServer(createApp(backend, { jwtSecret, trustProxy: true })),
+    );
+    for (const path of ['/login', '/api/auth/login']) {
+      const form = path === '/login';
+      const response = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: {
+          origin: base,
+          'x-forwarded-for': '192.0.2.2, 192.0.2.1',
+          'x-login-client': 'untrusted',
+          'content-type': form
+            ? 'application/x-www-form-urlencoded'
+            : 'application/json',
+        },
+        body: form ? 'email=someone%40example.com&password=test' : '{}',
+      });
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe('120');
+      expect(await response.text()).toContain(
+        form ? 'Too many attempts' : 'Too many requests.',
+      );
+    }
+    expect(identities).toHaveLength(2);
+    for (const identity of identities) {
+      const { payload } = await jwtVerify(
+        identity,
+        new TextEncoder().encode(jwtSecret),
+        {
+          issuer: 'ctrl-alt-elite-frontend',
+          audience: 'ctrl-alt-elite-login-limit',
+          maxTokenAge: '30s',
+        },
+      );
+      expect(payload.sub).toBe('192.0.2.1');
+    }
+  });
+
   it('blocks the 11th login attempt and shares the limit with the auth API', async () => {
     const base = await startApp();
     for (let i = 0; i < 10; i++) {

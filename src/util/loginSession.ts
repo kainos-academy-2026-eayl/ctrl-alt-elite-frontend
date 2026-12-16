@@ -19,6 +19,21 @@ export class LoginSession {
     this.key = secret ? new TextEncoder().encode(secret) : undefined;
   }
 
+  // A separate audience keeps this short-lived IP assertion out of user sessions.
+  async loginClientHeaders(req: Request): Promise<Record<string, string>> {
+    if (!this.key) return {};
+    if (!req.ip) throw new Error('Missing login client IP');
+    const token = await new SignJWT({})
+      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+      .setIssuer('ctrl-alt-elite-frontend')
+      .setAudience('ctrl-alt-elite-login-limit')
+      .setSubject(req.ip)
+      .setIssuedAt()
+      .setExpirationTime('30s')
+      .sign(this.key);
+    return { 'x-login-client': token };
+  }
+
   private async verify(token: string) {
     if (!this.key) throw new Error('JWT_SECRET is not configured.');
     if (token.length > 3800) throw new Error('Login token is too large.');

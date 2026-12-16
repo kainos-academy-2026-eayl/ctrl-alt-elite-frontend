@@ -11,10 +11,30 @@ const ga: Partial<Record<string, string>> = {
   'footer.tagline': 'Éadaí do dhaoine a mhaireann ar an méarchlár.',
   'footer.help': 'Cabhair',
   'footer.navigation': 'Buntásc',
+  'astra.title': 'Cúinne Astra 6.3',
+  'astra.write': 'Scríobh dán eile',
+  'js.astra.rain': 'Buaileann an bháisteach an spásbharra.',
+  'js.astra.moon': 'Tosaíonn an ghealach ar a seal oíche.',
+  'js.astra.dawn': 'Sleamhnaíonn an breacadh lae faoin doras.',
+  'js.astra.thread': 'Tarraingím snáithe as mo mhuinchille',
+  'js.astra.keys': 'Ardaím an eochair is lú',
+  'js.astra.pocket': 'Casaim mo phóca bunoscionn',
+  'js.astra.sky': 'agus doirteann an spéir amach.',
+  'js.astra.light': 'agus líonann solas an seomra.',
+  'js.astra.star': 'agus titeann réalta isteach i mo thae.',
   'site.breadcrumb': 'Rian aráin',
   'site.mainNavigation': 'Príomhnascleanúint',
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Ar ais chuig an leathanach baile',
+  'horse.spin': 'Cas an capall',
+  'horse.walk': 'Siúil',
+  'horse.pet': 'Cuimil',
+  'horse.feed': 'Beathaigh',
+  'horse.reset': 'Athshocraigh an radharc',
+  'horse.help':
+    'Tarraing le casadh · Scrollaigh nó fáisc le zúmáil · Tapáil le sos a chur air nó leanúint ar aghaidh',
+  'horse.happy': 'Luíonn an capall isteach i do lámh.',
+  'horse.eating': 'Cnog, cnag... Tá an capall ag ithe úill.',
   'site.home.link': 'Baile',
 
   // Floating accessibility, language and currency menu
@@ -390,6 +410,7 @@ const ga: Partial<Record<string, string>> = {
   'login.error.incorrect': 'Seoladh ríomhphoist nó pasfhocal mícheart.',
   'login.error.failed':
     'Ní féidir logáil isteach. Bain triail eile as níos déanaí.',
+  'login.microsoft': 'Foireann: sínigh isteach le Microsoft',
 
   // Register
   'register.title': 'Ctrl-Alt-Elite | Cláraigh',

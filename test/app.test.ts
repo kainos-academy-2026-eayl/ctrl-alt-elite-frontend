@@ -346,7 +346,10 @@ describe('frontend routes', () => {
           },
         );
       } else if (path === '/api/missing') {
-        return new Response('nope', { status: 404 });
+        return new Response('nope', {
+          status: 404,
+          headers: { 'content-security-policy': "default-src 'none'" },
+        });
       } else if (path === '/api/products') {
         if (isCatalogueFailing) {
           return Response.json({ message: 'Down' }, { status: 500 });
@@ -394,6 +397,7 @@ describe('frontend routes', () => {
     frontend = createServer(
       createApp(BACKEND_ORIGIN, {
         jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins: '',
         rateLimit: false,
       }),
     );
@@ -402,6 +406,70 @@ describe('frontend routes', () => {
 
   afterAll(async () => {
     await close(frontend);
+  });
+
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/api/missing', 404],
+    ['/missing-page', 404],
+  ])('enforces the frontend CSP on %s', async (path, status) => {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, status);
+    const policies = response.headers
+      .get('content-security-policy')
+      ?.split(',');
+    assert.ok(policies?.length);
+    const frontendPolicy = policies[0]?.split(';') ?? [];
+    assert.ok(frontendPolicy.includes("default-src 'self'"));
+    assert.ok(frontendPolicy.includes("script-src 'self'"));
+    assert.ok(frontendPolicy.includes("img-src 'self' data: blob:"));
+    if (path === '/api/missing') {
+      assert.equal(policies[1]?.trim(), "default-src 'none'");
+    }
+    await response.arrayBuffer();
+  });
+
+  it('allows configured HTTPS product origins only for images', async () => {
+    const server = createServer(
+      createApp(BACKEND_ORIGIN, {
+        jwtSecret: TEST_JWT_SECRET,
+        productImageOrigins:
+          'https://example.com/, https://cdn.example.com:8443',
+      }),
+    );
+    const origin = await listen(server);
+    try {
+      const response = await fetch(`${origin}/products`);
+      assert.equal(response.status, 200);
+      assert.match(
+        await response.text(),
+        /src="https:\/\/example\.com\/product\.jpg"/,
+      );
+      const directives = response.headers
+        .get('content-security-policy')
+        ?.split(';');
+      assert.deepEqual(
+        directives?.filter((directive) => directive.includes('example.com')),
+        [
+          "img-src 'self' data: blob: https://example.com https://cdn.example.com:8443",
+        ],
+      );
+    } finally {
+      await close(server);
+    }
+  });
+
+  it.each([
+    'http://images.example.com',
+    'https://*.example.com',
+    'https://images.example.com/products',
+    'https://images.example.com, https:',
+  ])('rejects invalid product image origins: %s', (productImageOrigins) => {
+    assert.throws(
+      () => createApp(BACKEND_ORIGIN, { productImageOrigins }),
+      /PRODUCT_IMAGE_ORIGINS/,
+    );
   });
 
   describe('homepage Featured products and conveyor (no JavaScript)', () => {
@@ -582,6 +650,28 @@ describe('frontend routes', () => {
   });
 
   describe('GET /search (server-rendered)', () => {
+    it('redirects horse. to the standalone animation without searching products', async () => {
+      const res = await fetch(`${base}/search?q=%20Horse.%20`, {
+        redirect: 'manual',
+      });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), '/horse');
+      assert.deepEqual(searchRequests, []);
+
+      const horse = await fetch(`${base}/horse`);
+      assert.equal(horse.status, 200);
+      const html = await horse.text();
+      assert.match(html, /src="\/client\/horse\.js"/);
+      assert.match(html, /<a href="\/">.*Back to home/);
+      assert.doesNotMatch(html, /<nav|<footer/);
+    });
+
+    it('keeps horse without the full stop as a normal search', async () => {
+      const res = await fetch(`${base}/search?q=horse`, { redirect: 'manual' });
+      assert.equal(res.status, 200);
+      assert.deepEqual(searchRequests, ['horse']);
+    });
+
     it('shows matching products with Add to Basket forms', async () => {
       const res = await fetch(`${base}/search?q=shirt`);
       assert.equal(res.status, 200);
@@ -1164,6 +1254,10 @@ describe('frontend routes', () => {
       const { res, html } = await getBasketPage('');
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.equal(
+        res.headers.get('referrer-policy'),
+        'strict-origin-when-cross-origin',
+      );
       assert.match(
         html,
         /<h1 id="basket-heading" tabindex="-1">Your basket<\/h1>/,
@@ -1317,12 +1411,11 @@ describe('frontend routes', () => {
         html,
         /<a class="button button-secondary" href="\/products\/database-product" aria-label="View details of Backend Product">View details/,
       );
-      assert.doesNotMatch(
-        withoutAccessibilityMenu(html),
-        /<dialog|data-category-filter/,
-      );
+      assert.deepEqual(html.match(/<dialog\b[^>]*>/g), [
+        '<dialog class="astra" aria-labelledby="astra-title" aria-describedby="astra-poem">',
+      ]);
       assertOnlySharedNavigationScript(withoutAccessibilityMenu(html));
-      assert.doesNotMatch(html, /<dialog|data-category-filter/);
+      assert.doesNotMatch(html, /data-category-filter/);
     });
 
     it('shows stock quantities and disables unavailable products', async () => {
@@ -1379,6 +1472,21 @@ describe('frontend routes', () => {
         res.headers.get('permissions-policy'),
         'camera=(), microphone=(), geolocation=()',
       );
+      await res.arrayBuffer();
+    },
+  );
+
+  it.each([
+    ['/', 200],
+    ['/assets/styles.css', 200],
+    ['/client/script.js', 200],
+    ['/unavailable', 503],
+  ])(
+    'sets the X-Content-Type-Options header to nosniff on %s',
+    async (path, status) => {
+      const res = await fetch(`${base}${path}`);
+      assert.equal(res.status, status);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
       await res.arrayBuffer();
     },
   );
