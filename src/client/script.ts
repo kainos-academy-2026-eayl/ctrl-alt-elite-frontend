@@ -1,8 +1,10 @@
 import './i18n';
 import { t } from '../i18n/runtime';
-import { launchEasterEgg } from './easterEgg';
+import { initAstra, launchEasterEgg } from './easterEgg';
 import { type HeaderScrollState, nextHeaderState } from './headerScroll';
 import { createKeySequence, KONAMI_CODE } from './keySequence';
+
+initAstra();
 
 const currentYear = document.querySelector('[data-current-year]');
 
