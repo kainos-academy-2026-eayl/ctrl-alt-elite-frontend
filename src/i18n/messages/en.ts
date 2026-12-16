@@ -25,6 +25,8 @@ const en = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Back to home',
   'site.home.link': 'Home',
+  'spotify.heading': 'Listen on Spotify',
+  'spotify.frameTitle': 'Spotify playlist player',
 
   // Floating accessibility, language and currency menu
   'preferences.button': 'Accessibility, language and currency',

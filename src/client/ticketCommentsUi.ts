@@ -38,11 +38,22 @@ export async function mountComments(
 ): Promise<CommentsController> {
   const { ticketId, audience, onUnauthorised, fetchStatus, onStatusChange } =
     options;
+  const pageController = new AbortController();
+  let timer: number | undefined;
+  document.addEventListener(
+    'turbo:before-render',
+    () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      pageController.abort();
+    },
+    { once: true },
+  );
 
   let comments: TicketComment[];
   try {
     comments = await listComments(audience, ticketId);
   } catch (error) {
+    if (pageController.signal.aborted) return NOOP_CONTROLLER;
     if (error instanceof UnauthorisedError) {
       onUnauthorised();
       return NOOP_CONTROLLER;
@@ -51,6 +62,8 @@ export async function mountComments(
     host.innerHTML = renderCommentsUnavailable(audience);
     return NOOP_CONTROLLER;
   }
+
+  if (pageController.signal.aborted) return NOOP_CONTROLLER;
 
   let currentStatus = options.status;
   let readOnly = isTicketClosed(currentStatus);
@@ -155,8 +168,10 @@ export async function mountComments(
   }
 
   render();
-  const timer = window.setInterval(() => void poll(), COMMENT_POLL_INTERVAL_MS);
-  document.addEventListener('visibilitychange', () => void poll());
+  timer = window.setInterval(() => void poll(), COMMENT_POLL_INTERVAL_MS);
+  document.addEventListener('visibilitychange', () => void poll(), {
+    signal: pageController.signal,
+  });
 
   return { setStatus };
 }

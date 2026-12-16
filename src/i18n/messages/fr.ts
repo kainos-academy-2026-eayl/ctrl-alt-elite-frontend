@@ -16,6 +16,8 @@ const fr: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Retour à l’accueil',
   'site.home.link': 'Accueil',
+  'spotify.heading': 'Écouter sur Spotify',
+  'spotify.frameTitle': 'Lecteur de playlist Spotify',
   'preferences.button': 'Accessibilité, langue et devise',
   'preferences.heading': 'Accessibilité',
   'preferences.label': 'Langue et devise',

@@ -24,6 +24,9 @@ export function attachLiveFilter(
 ): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let applied = formParams(form).toString();
+  document.addEventListener('turbo:before-render', () => clearTimeout(timer), {
+    once: true,
+  });
 
   const apply = (): void => {
     clearTimeout(timer);

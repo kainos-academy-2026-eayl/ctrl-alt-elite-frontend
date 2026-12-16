@@ -8,6 +8,14 @@
 
 const POSITIONS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 const DRAG_THRESHOLD_PX = 6;
+const pageController = new AbortController();
+const pageListenerOptions: AddEventListenerOptions = {
+  signal: pageController.signal,
+};
+
+document.addEventListener('turbo:before-render', () => pageController.abort(), {
+  once: true,
+});
 
 function setPosition(widget: HTMLElement, position: string): void {
   for (const option of POSITIONS) {
@@ -40,43 +48,62 @@ function setUp(widget: HTMLDetailsElement): void {
   if (!toggle) return;
   widget.querySelector('[data-a11y-drag-hint]')?.removeAttribute('hidden');
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && widget.open) {
-      widget.open = false;
-      toggle.focus();
-    }
-  });
-  document.addEventListener('click', (event) => {
-    if (widget.open && !widget.contains(event.target as Node)) {
-      widget.open = false;
-    }
-  });
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && widget.open) {
+        widget.open = false;
+        toggle.focus();
+      }
+    },
+    pageListenerOptions,
+  );
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (widget.open && !widget.contains(event.target as Node)) {
+        widget.open = false;
+      }
+    },
+    pageListenerOptions,
+  );
 
   let start: { x: number; y: number } | null = null;
   let dragged = false;
 
-  toggle.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    start = { x: event.clientX, y: event.clientY };
-    dragged = false;
-    toggle.setPointerCapture(event.pointerId);
-  });
+  toggle.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.button !== 0) return;
+      start = { x: event.clientX, y: event.clientY };
+      dragged = false;
+      toggle.setPointerCapture(event.pointerId);
+    },
+    pageListenerOptions,
+  );
 
-  toggle.addEventListener('pointermove', (event) => {
-    if (!start) return;
-    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-    if (!dragged && moved < DRAG_THRESHOLD_PX) return;
-    if (!dragged) {
-      dragged = true;
-      widget.open = false;
-      widget.classList.add('is-dragging');
-    }
-    const half = toggle.offsetWidth / 2;
-    widget.style.left = `${event.clientX - half}px`;
-    widget.style.top = `${event.clientY - half}px`;
-    widget.style.right = 'auto';
-    widget.style.bottom = 'auto';
-  });
+  toggle.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!start) return;
+      const moved = Math.hypot(
+        event.clientX - start.x,
+        event.clientY - start.y,
+      );
+      if (!dragged && moved < DRAG_THRESHOLD_PX) return;
+      if (!dragged) {
+        dragged = true;
+        widget.open = false;
+        widget.classList.add('is-dragging');
+      }
+      const half = toggle.offsetWidth / 2;
+      widget.style.left = `${event.clientX - half}px`;
+      widget.style.top = `${event.clientY - half}px`;
+      widget.style.right = 'auto';
+      widget.style.bottom = 'auto';
+    },
+    pageListenerOptions,
+  );
 
   const finish = (event: PointerEvent) => {
     if (!start) return;
@@ -86,16 +113,20 @@ function setUp(widget: HTMLDetailsElement): void {
     widget.removeAttribute('style');
     setPosition(widget, nearestCorner(event.clientX, event.clientY));
   };
-  toggle.addEventListener('pointerup', finish);
-  toggle.addEventListener('pointercancel', finish);
+  toggle.addEventListener('pointerup', finish, pageListenerOptions);
+  toggle.addEventListener('pointercancel', finish, pageListenerOptions);
 
   // A drag should not also open or close the panel.
-  toggle.addEventListener('click', (event) => {
-    if (dragged) {
-      event.preventDefault();
-      dragged = false;
-    }
-  });
+  toggle.addEventListener(
+    'click',
+    (event) => {
+      if (dragged) {
+        event.preventDefault();
+        dragged = false;
+      }
+    },
+    pageListenerOptions,
+  );
 }
 
 for (const widget of document.querySelectorAll<HTMLDetailsElement>(
@@ -106,13 +137,19 @@ for (const widget of document.querySelectorAll<HTMLDetailsElement>(
 
 // Escape closes the innermost open filter section, then the filter panel,
 // and puts keyboard focus back on the part that opened it.
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  const focused = document.activeElement;
-  const open = focused?.closest<HTMLDetailsElement>(
-    'details.filters-group[open], details.filters-panel[open]',
-  );
-  if (!open) return;
-  open.open = false;
-  open.querySelector<HTMLElement>('summary')?.focus();
-});
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key !== 'Escape') return;
+    const focused = document.activeElement;
+    const open = focused?.closest<HTMLDetailsElement>(
+      'details.filters-group[open], details.filters-panel[open]',
+    );
+    if (!open) return;
+    open.open = false;
+    open.querySelector<HTMLElement>('summary')?.focus();
+  },
+  pageListenerOptions,
+);
+
+export {};

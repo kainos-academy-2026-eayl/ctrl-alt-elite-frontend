@@ -16,6 +16,8 @@ const ga: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': 'Ar ais chuig an leathanach baile',
   'site.home.link': 'Baile',
+  'spotify.heading': 'Éist ar Spotify',
+  'spotify.frameTitle': 'Seinnteoir seinmliosta Spotify',
 
   // Floating accessibility, language and currency menu
   'preferences.button': 'Inrochtaineacht, teanga agus airgeadra',

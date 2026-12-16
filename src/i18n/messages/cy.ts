@@ -15,6 +15,8 @@ const cy: Partial<Record<string, string>> = {
   'site.copyright': '© {year} Ctrl-Alt-Elite',
   'site.backToHome': "Yn ôl i'r hafan",
   'site.home.link': 'Hafan',
+  'spotify.heading': 'Gwrando ar Spotify',
+  'spotify.frameTitle': 'Chwaraewr rhestr chwarae Spotify',
   'preferences.button': 'Hygyrchedd, iaith ac arian cyfred',
   'preferences.heading': 'Hygyrchedd',
   'preferences.label': 'Iaith ac arian cyfred',

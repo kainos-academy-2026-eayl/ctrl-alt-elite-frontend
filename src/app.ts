@@ -136,6 +136,7 @@ export function createApp(
           'blob:',
           ...parseProductImageOrigins(productImageOrigins),
         ],
+        frameSrc: ["'self'", 'https://open.spotify.com'],
         objectSrc: ["'none'"],
         baseUri: ["'none'"],
         frameAncestors: ["'none'"],

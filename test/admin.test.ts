@@ -238,6 +238,10 @@ describe('admin portal pages', () => {
         assert.ok(html.includes(text), `missing "${text}"`);
       }
       assert.match(html, /name="viewport"/);
+      assert.match(
+        html,
+        /src="https:\/\/open\.spotify\.com\/embed\/playlist\/6t6PBbDDIgs9edZ5lnyIpJ/,
+      );
     });
 
     it('is available with static content even when the backend is down', async () => {

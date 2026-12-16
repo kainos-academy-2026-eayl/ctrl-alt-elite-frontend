@@ -69,6 +69,7 @@
       </nav>
       <p class="footer-copyright">{{ t('site.copyright', { year: currentYear or calendarYear() }) }}</p>
     </div>
+    {% include "_spotifyPlayer.njk" %}
   </footer>
   {% include "_browserMessages.njk" %}
   <script src="/client/script.js" defer></script>
