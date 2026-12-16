@@ -126,6 +126,7 @@ if (siteHeader) {
 
 // Keyboard shortcuts: "/" jumps to search; Ctrl+Alt+E or the Konami code
 // starts the easter egg. None of them fire while typing in a field.
+const searchInput = document.querySelector<HTMLInputElement>('#search-input');
 const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -162,6 +163,25 @@ document.addEventListener(
   },
   pageListenerOptions,
 );
+document.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || isTypingTarget(event.target)) return;
+  const konamiComplete = konamiCode(event.key);
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!searchInput) return;
+    event.preventDefault();
+    // On small screens the search box sits inside the closed menu.
+    if (navToggle && searchInput.offsetParent === null)
+      navToggle.checked = true;
+    searchInput.focus();
+    return;
+  }
+  if (
+    konamiComplete ||
+    (event.ctrlKey && event.altKey && event.code === 'KeyE')
+  ) {
+    launchEasterEgg();
+  }
+});
 
 // Dark mode button (_siteNav.njk). Switches in place, cross-fading where the
 // browser supports it, and saves the choice through /preferences so the
