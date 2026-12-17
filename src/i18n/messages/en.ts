@@ -104,6 +104,35 @@ const en = {
   'home.conveyor': 'More from the rails',
   'home.featured': 'In stock now',
 
+  // Spin to win
+  'wheel.title': 'Spin to win',
+  'wheel.signup': 'Sign up now to spin',
+  'wheel.perk': 'Member perk',
+  'wheel.offer': 'Get up to 30% off or free delivery.',
+  'wheel.duration': 'Your code lasts 10 minutes.',
+  'wheel.save': 'Save',
+  'wheel.deliveryTop': 'Free',
+  'wheel.deliveryBottom': 'Delivery',
+  'wheel.spin': 'Spin the wheel',
+  'wheel.retry': 'Try again',
+  'wheel.code': 'Your code',
+  'wheel.time': 'Time left',
+  'wheel.copy': 'Copy code',
+  'js.wheel.checking': 'Checking your reward…',
+  'js.wheel.spinning': 'Spinning…',
+  'js.wheel.reserved': 'Your discount is reserved for an order.',
+  'js.wheel.redeemed': 'You have already used your wheel discount.',
+  'js.wheel.expired': 'Your code has expired.',
+  'js.wheel.login': 'Please log in again to spin.',
+  'js.wheel.denied': 'Only customer accounts can spin.',
+  'js.wheel.failed': 'We could not check your reward. Please try again.',
+  'js.wheel.congratulations': 'Congratulations!',
+  'js.wheel.reward': 'Your reward',
+  'js.wheel.discount': '{percent}% off',
+  'js.wheel.delivery': 'Free delivery',
+  'js.wheel.copied': 'Code copied.',
+  'js.wheel.copyFailed': 'Select the code and copy it manually.',
+
   // Product cards and pages
   'product.viewDetails': 'View details',
   'product.viewDetailsOf': 'View details of {name}',
@@ -287,6 +316,20 @@ const en = {
   'checkout.collection': 'Collect from a drop-off point',
   'checkout.continuePayment': 'Continue to payment',
   'checkout.deliveryLabel': 'Delivery',
+  'checkout.addDiscount': 'Add a discount code',
+  'checkout.discountCode': 'Discount code',
+  'checkout.discountHint':
+    'Paste your Spin to win code. Place your order within 10 minutes of spinning.',
+  'checkout.discountApplied': 'Discount applied',
+  'checkout.discount': 'Discount',
+  'checkout.error.discountCode':
+    'This code is invalid, expired or unavailable. Check your code or remove it to continue.',
+  'checkout.error.deliveryAlreadyFree':
+    'Delivery is already free. Choose express delivery to use this code.',
+  'checkout.error.discountChanged':
+    'The price changed while we checked your code. Select Apply again.',
+  'checkout.paymentInProgress':
+    'A card payment has already started for this basket. Finish or cancel it before changing the order.',
   'checkout.free': 'Free',
   'checkout.paidFromCredit':
     'Your order will be paid from the credit balance on your account.',

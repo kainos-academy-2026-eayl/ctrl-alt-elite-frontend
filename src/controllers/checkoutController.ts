@@ -20,6 +20,7 @@ import {
 import {
   type CheckoutService,
   CheckoutServiceError,
+  DiscountCodeError,
 } from '../services/checkoutService';
 import {
   type PostcodeService,
@@ -49,6 +50,7 @@ import {
 } from '../util/checkoutForm';
 import type { LoginSession } from '../util/loginSession';
 import { loginUrl } from '../util/returnPath';
+import { isWheelCode } from '../util/wheel';
 import {
   buildCheckoutPage,
   buildOrderConfirmationPage,
@@ -72,6 +74,15 @@ const ORDER_ID =
 /** Everything a checkout step needs to render, apart from the time. */
 type StepPage = Omit<CheckoutPageInput, 'now'> & { values: CheckoutValues };
 
+interface BasketOrder {
+  result: Promise<OrderResultDto>;
+  card?: { totalPence: number; discountCode: string; orderId?: string };
+}
+
+function orderItems(basket: BasketResponseDto) {
+  return basket.items.map(({ id, quantity }) => ({ productId: id, quantity }));
+}
+
 type LoadedCheckout =
   | { kind: 'redirect'; location: string }
   | { kind: 'unavailable' }
@@ -90,7 +101,7 @@ type LoadedCheckout =
  */
 export class CheckoutController {
   /** Order requests for each basket, including ambiguous outcomes. */
-  private readonly ordersByBasket = new Map<string, Promise<OrderResultDto>>();
+  private readonly ordersByBasket = new Map<string, BasketOrder>();
 
   constructor(
     private readonly checkoutService: CheckoutService,
@@ -147,6 +158,8 @@ export class CheckoutController {
       case 'continue-to-delivery':
       case 'edit-delivery':
       case 'continue-to-payment':
+      case 'apply-discount':
+      case 'remove-discount':
       case 'place-order':
         await this.continueCheckout(res, page, form, token);
         return;
@@ -280,14 +293,26 @@ export class CheckoutController {
     }
 
     const { status } = result.order;
+    if (status === 'CANCELLED') {
+      const basketId = readBasketCookie(req.headers.cookie);
+      if (
+        basketId &&
+        this.ordersByBasket.get(basketId)?.card?.orderId === orderId
+      ) {
+        this.ordersByBasket.delete(basketId);
+      }
+    }
     // A cancelled return keeps the basket unless the payment went through.
-    const isUnpaid =
+    const keepBasket =
       status === 'CANCELLED' ||
       (outcome === 'cancelled' && status === AWAITING_PAYMENT);
-    if (isUnpaid) {
+    if (keepBasket) {
       setBasketNotice(res, {
         isError: true,
-        message: t('checkout.paymentNotCompleted'),
+        message:
+          status === 'CANCELLED'
+            ? t('checkout.paymentNotCompleted')
+            : t('confirmation.pending'),
       });
       res.redirect(303, '/basket');
       return;
@@ -460,7 +485,64 @@ export class CheckoutController {
       paymentMethods: await this.loadPaymentMethods(),
       step: 'payment',
     };
-    if (form.action === 'continue-to-payment') {
+    // A second click must reuse the in-flight order, not try to quote its
+    // already-reserved reward or open a different Stripe session.
+    if (
+      form.action === 'place-order' &&
+      form.confirmedTotalPence !== null &&
+      this.ordersByBasket.has(page.basket.id)
+    ) {
+      await this.placeOrder(res, paymentPage, token, form.confirmedTotalPence);
+      return;
+    }
+    const deliveryPence =
+      deliveryOptions.find((option) => option.id === values.deliveryOption)
+        ?.pricePence ?? 0;
+    if (values.discountCode || form.action === 'apply-discount') {
+      if (!isWheelCode(values.discountCode)) {
+        this.renderDiscountProblem(
+          res,
+          paymentPage,
+          400,
+          t('checkout.error.discountCode'),
+        );
+        return;
+      }
+      try {
+        const quote = await this.checkoutService.quoteDiscount(token, {
+          items: orderItems(page.basket),
+          deliveryOption: values.deliveryOption,
+          discountCode: values.discountCode,
+        });
+        if (
+          quote.itemsTotalPence !== page.basket.totalPence ||
+          quote.deliveryPricePence !== deliveryPence
+        ) {
+          this.renderDiscountProblem(
+            res,
+            paymentPage,
+            409,
+            t('checkout.error.discountChanged'),
+          );
+          return;
+        }
+        paymentPage.discount = quote;
+      } catch (error) {
+        if (!(error instanceof CheckoutServiceError)) throw error;
+        if (error.isUnauthenticated) {
+          res.redirect(303, CHECKOUT_LOGIN_URL);
+        } else {
+          this.renderDiscountProblem(
+            res,
+            paymentPage,
+            error.isRejected ? error.status : 503,
+            error.message,
+          );
+        }
+        return;
+      }
+    }
+    if (form.action !== 'place-order') {
       this.render(res, 200, paymentPage);
       return;
     }
@@ -475,17 +557,30 @@ export class CheckoutController {
 
     // Charge only the total the customer saw. If another tab changed the
     // basket, or a price changed, show the new total instead.
-    const deliveryPence =
-      deliveryOptions.find((option) => option.id === values.deliveryOption)
-        ?.pricePence ?? 0;
-    if (form.confirmedTotalPence !== page.basket.totalPence + deliveryPence) {
+    const totalPence =
+      paymentPage.discount?.totalPence ??
+      page.basket.totalPence + deliveryPence;
+    if (form.confirmedTotalPence !== totalPence) {
       this.render(res, 409, {
         ...paymentPage,
         notice: TOTAL_CHANGED_MESSAGE(),
       });
       return;
     }
-    await this.placeOrder(res, paymentPage, token);
+    await this.placeOrder(res, paymentPage, token, totalPence);
+  }
+
+  private renderDiscountProblem(
+    res: Response,
+    page: StepPage,
+    status: number,
+    message: string,
+  ): void {
+    this.render(res, status, {
+      ...page,
+      discount: null,
+      errors: [{ field: 'discountCode', message }],
+    });
   }
 
   /** Falls back to credit only if the backend cannot say whether card works. */
@@ -502,14 +597,17 @@ export class CheckoutController {
     res: Response,
     page: StepPage,
     token: string,
+    totalPence: number,
   ): Promise<void> {
     const { basket, values } = page;
     let result: OrderResultDto;
     try {
-      result = await this.placeOrderOnce(basket, values, token);
+      result = await this.placeOrderOnce(basket, values, token, totalPence);
     } catch (error) {
       if (error instanceof CheckoutServiceError && error.isUnauthenticated) {
         res.redirect(303, CHECKOUT_LOGIN_URL);
+      } else if (error instanceof DiscountCodeError) {
+        this.renderDiscountProblem(res, page, error.status, error.message);
       } else if (error instanceof CheckoutServiceError && error.isRejected) {
         this.render(res, 409, { ...page, notice: error.message });
       } else {
@@ -539,15 +637,23 @@ export class CheckoutController {
     basket: BasketResponseDto,
     values: CheckoutValues,
     token: string,
+    totalPence: number,
   ): Promise<OrderResultDto> {
     const existing = this.ordersByBasket.get(basket.id);
-    if (existing) return existing;
+    if (existing) {
+      if (
+        existing.card &&
+        (values.paymentMethod !== 'card' ||
+          existing.card.totalPence !== totalPence ||
+          existing.card.discountCode !== values.discountCode)
+      ) {
+        throw new CheckoutServiceError(409, t('checkout.paymentInProgress'));
+      }
+      return existing.result;
+    }
 
     const order = this.checkoutService.placeOrder(token, {
-      items: basket.items.map((item) => ({
-        productId: item.id,
-        quantity: item.quantity,
-      })),
+      items: orderItems(basket),
       customer: {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -561,16 +667,24 @@ export class CheckoutController {
         postcode: values.postcode,
       },
       deliveryOption: values.deliveryOption,
+      ...(values.discountCode
+        ? { discountCode: values.discountCode, confirmedTotalPence: totalPence }
+        : {}),
       ...(values.paymentMethod === 'card'
         ? { paymentMethod: 'card' as const }
         : {}),
     });
-    this.ordersByBasket.set(basket.id, order);
+    const submitted: BasketOrder = { result: order };
+    if (values.paymentMethod === 'card') {
+      submitted.card = { totalPence, discountCode: values.discountCode };
+    }
+    this.ordersByBasket.set(basket.id, submitted);
     order.then(
       (result) => {
+        if (submitted.card) submitted.card.orderId = result.order.id;
         setTimeout(
           () => {
-            if (this.ordersByBasket.get(basket.id) === order) {
+            if (this.ordersByBasket.get(basket.id) === submitted) {
               this.ordersByBasket.delete(basket.id);
             }
           },
@@ -599,7 +713,7 @@ export class CheckoutController {
     const recentOrder = this.ordersByBasket.get(basketId);
     if (recentOrder) {
       try {
-        const result = await recentOrder;
+        const result = await recentOrder.result;
         if (!result.checkoutUrl) {
           clearBasketCookie(res);
           return {

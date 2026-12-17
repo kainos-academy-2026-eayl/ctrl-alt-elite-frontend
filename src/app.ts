@@ -234,7 +234,7 @@ export function createApp(
   app.use('/api', authRateLimit);
   app.use('/api', rateLimit ? createApiRateLimit() : noLimit);
 
-  app.use('/api/profile', (req, res, next) => {
+  app.use(['/api/profile', '/api/wheel'], (req, res, next) => {
     if (req.method === 'GET' || req.method === 'HEAD') {
       res.setHeader('Cache-Control', 'no-store');
       next();

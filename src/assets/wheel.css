@@ -1,0 +1,398 @@
+html:has(.wheel-dialog[open]) {
+  overflow: hidden;
+}
+
+#wheel-open[hidden],
+.wheel-dialog [hidden] {
+  display: none;
+}
+
+.wheel-dialog {
+  width: min(92vw, 49rem);
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cae-radius-lg);
+  background: var(--cae-bg);
+  color: var(--cae-ink);
+  box-shadow: 0 12px 50px #081a1480;
+}
+
+.wheel-dialog::backdrop {
+  background: rgb(8 25 13 / 57%);
+  backdrop-filter: blur(3px);
+}
+
+.wheel-close {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wheel-close:hover {
+  background: color-mix(in srgb, var(--cae-highlight) 25%, transparent);
+}
+
+.wheel-close:focus-visible {
+  outline-color: currentcolor;
+  outline-offset: -4px;
+}
+
+.wheel-invite {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: min(50vw, 24rem);
+}
+
+.wheel-panel,
+.wheel-dialog.has-reward {
+  background:
+    repeating-conic-gradient(
+      from -9deg,
+      color-mix(in srgb, var(--cae-highlight) 4%, transparent) 0deg 18deg,
+      transparent 18deg 36deg
+    ),
+    radial-gradient(circle, var(--cae-chrome-line), var(--cae-chrome) 80%);
+  color: var(--cae-chrome-text);
+}
+
+.wheel-panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-block: 2rem;
+}
+
+.wheel-panel::before,
+.wheel-panel::after {
+  content: "\2726";
+  position: absolute;
+  top: 8%;
+  left: 6%;
+  color: var(--cae-highlight);
+  font-size: 1.8rem;
+}
+
+.wheel-panel::after {
+  inset: auto 7% 9% auto;
+  font-size: 1.25rem;
+}
+
+.wheel-mount {
+  position: relative;
+  width: min(78%, 19rem);
+}
+
+.wheel-pin {
+  position: absolute;
+  z-index: 1;
+  top: -4%;
+  left: 43.5%;
+  width: 13%;
+  filter: drop-shadow(0 2px 1px #0003);
+}
+
+/* The first 60-degree sector is centred under the fixed pointer. */
+.wheel-face {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle closest-side,
+      var(--cae-chrome) 17.5%,
+      transparent 18% 90.7%,
+      var(--cae-chrome) 91%
+    ),
+    repeating-conic-gradient(
+      from -30deg,
+      var(--cae-highlight) 0deg 60deg,
+      var(--cae-bg) 60deg 120deg,
+      var(--cae-accent) 120deg 180deg
+    );
+  box-shadow:
+    0 0 0 2px var(--cae-highlight),
+    0 5px 0 var(--cae-highlight),
+    0 12px 22px #0006;
+  text-transform: uppercase;
+  fill: var(--cae-on-accent);
+}
+
+.wheel-face g:nth-of-type(3n + 1) {
+  fill: var(--cae-chrome);
+}
+
+.wheel-face g:nth-of-type(3n + 2) {
+  fill: var(--cae-ink);
+}
+
+.wheel-copy {
+  align-self: center;
+  padding: clamp(2rem, 4.6vw, 2.75rem);
+  overflow-wrap: anywhere;
+}
+
+.wheel-dialog .eyebrow {
+  color: var(--cae-accent);
+  letter-spacing: 0.17em;
+  font-size: 0.72rem;
+}
+
+.wheel-copy .eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 1.55rem;
+  margin-right: 0.55rem;
+  border-top: 2px solid;
+  vertical-align: middle;
+}
+
+.wheel-dialog h2,
+#wheel-prize {
+  margin: 0;
+  font-weight: 850;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+#wheel-title {
+  margin-block: 1rem;
+  color: var(--cae-accent);
+  font-size: clamp(2rem, 5.8vw, 3.25rem);
+}
+
+#wheel-title:lang(en) {
+  font-size: min(8.3vw, 4.75rem);
+}
+
+#wheel-title::first-line {
+  color: var(--cae-ink);
+}
+
+.wheel-copy p:not(.eyebrow) {
+  margin: 0 0 1.25rem;
+  line-height: 1.4;
+}
+
+#wheel-status:empty {
+  display: none;
+}
+
+.wheel-copy .cta-button,
+.wheel-copy .button-primary {
+  width: 100%;
+  padding-inline: 1rem;
+  letter-spacing: 0.05em;
+}
+
+.wheel-copy .cta-button span {
+  margin-left: auto;
+  font-size: 1.2rem;
+}
+
+.wheel-copy small {
+  display: block;
+  margin-top: 1.2rem;
+  color: var(--cae-muted);
+  text-align: center;
+}
+
+.wheel-copy small a {
+  font-weight: 700;
+}
+
+.wheel-dialog.has-reward {
+  --cae-accent: var(--cae-highlight);
+  --cae-accent-hover: var(--cae-highlight-hover);
+  --cae-accent-strong: var(--cae-chrome-muted);
+  --cae-on-accent: var(--cae-chrome);
+  --cae-ink: var(--cae-chrome-text);
+  --cae-surface: var(--cae-chrome);
+  --cae-bg: var(--cae-chrome);
+  --cae-focus: var(--cae-highlight);
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+.wheel-win {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 2.5rem 1rem 1rem;
+  text-align: center;
+}
+
+.wheel-result {
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+#wheel-win-title {
+  font-size: min(8.3vw, 12dvh, 8rem);
+  outline: none;
+}
+
+#wheel-prize {
+  margin-top: 0.5rem;
+  color: var(--cae-highlight);
+  font-size: min(20vw, 22dvh, 12rem);
+  text-wrap: balance;
+}
+
+#wheel-prize:is(.is-delivery, :lang(ga), :lang(cy)) {
+  font-size: min(9.5vw, 15dvh, 7rem);
+}
+
+.wheel-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: min(100%, 34rem);
+  margin: clamp(0.75rem, 3dvh, 2.5rem) auto;
+  border-radius: var(--cae-radius-lg);
+  background: var(--cae-chrome-text);
+  color: var(--cae-chrome);
+  mask:
+    radial-gradient(circle at 0, transparent 7px, black 7.5px) left / 51% 100%
+    no-repeat,
+    radial-gradient(circle at 100%, transparent 7px, black 7.5px) right / 51%
+    100% no-repeat;
+}
+
+.wheel-ticket > div {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  padding: 0.85rem 1.2rem;
+  font-weight: 800;
+}
+
+.wheel-ticket > div + div {
+  border-left: 2px dashed var(--cae-chrome-muted);
+}
+
+.wheel-ticket small {
+  font-size: 0.65rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+#wheel-code {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+#wheel-clock {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+#wheel-feedback {
+  min-height: 1.2em;
+  margin: 0.75rem 0 0;
+}
+
+.wheel-confetti {
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wheel-confetti span {
+    position: absolute;
+    top: -4rem;
+    width: 6px;
+    height: 14px;
+    background: var(--cae-highlight);
+    animation: cae-key-fall var(--duration) linear var(--delay) both;
+  }
+
+  .wheel-confetti span:nth-child(3n) {
+    background: var(--cae-chrome-text);
+  }
+
+  .wheel-confetti span:nth-child(4n) {
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cae-chrome-muted);
+  }
+}
+
+@media (max-width: 620px) {
+  .wheel-invite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wheel-mount {
+    width: min(64%, 34dvh, 15rem);
+  }
+
+  .wheel-close {
+    color: var(--cae-chrome-text);
+  }
+
+  .wheel-copy {
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .wheel-copy .eyebrow {
+    display: none;
+  }
+
+  #wheel-title,
+  #wheel-title:lang(en) {
+    margin-top: 0;
+    font-size: clamp(1.8rem, 9vw, 3rem);
+  }
+
+  .wheel-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wheel-ticket > div + div {
+    border-top: 2px dashed var(--cae-chrome-muted);
+    border-left: 0;
+  }
+}
+
+@media (max-height: 640px) {
+  .wheel-panel {
+    padding-block: 1.25rem;
+  }
+
+  .wheel-copy {
+    padding: clamp(1rem, 4vw, 2rem);
+  }
+
+  #wheel-title,
+  .wheel-copy p:not(.eyebrow) {
+    margin-bottom: 0.75rem;
+  }
+
+  .wheel-copy small {
+    margin-top: 0.75rem;
+  }
+}

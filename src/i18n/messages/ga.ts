@@ -105,6 +105,35 @@ const ga: Partial<Record<string, string>> = {
   'home.conveyor': 'Tuilleadh ó na ráillí',
   'home.featured': 'Ar stoc anois',
 
+  'wheel.title': 'Cas an roth chun buachan',
+  'wheel.signup': 'Cláraigh anois chun an roth a chasadh',
+  'wheel.perk': 'Buntáiste do bhaill',
+  'wheel.offer': 'Buaigh lascaine suas le 30% nó seachadadh saor in aisce.',
+  'wheel.duration': 'Maireann do chód 10 nóiméad.',
+  'wheel.save': 'Sábháil',
+  'wheel.deliveryTop': 'Seachadadh',
+  'wheel.deliveryBottom': 'saor in aisce',
+  'wheel.spin': 'Cas an roth',
+  'wheel.retry': 'Bain triail eile as',
+  'wheel.code': 'Do chód',
+  'wheel.time': 'Am fágtha',
+  'wheel.copy': 'Cóipeáil an cód',
+  'js.wheel.checking': 'Do dhuais á seiceáil…',
+  'js.wheel.spinning': 'An roth ag casadh…',
+  'js.wheel.reserved': 'Tá do lascaine curtha in áirithe d’ordú.',
+  'js.wheel.redeemed': 'Tá lascaine an rotha úsáidte agat cheana féin.',
+  'js.wheel.expired': 'Tá do chód imithe in éag.',
+  'js.wheel.login': 'Logáil isteach arís chun an roth a chasadh.',
+  'js.wheel.denied': 'Ní féidir ach le cuntais chustaiméirí an roth a chasadh.',
+  'js.wheel.failed':
+    'Níorbh fhéidir do dhuais a sheiceáil. Bain triail eile as.',
+  'js.wheel.congratulations': 'Comhghairdeas!',
+  'js.wheel.reward': 'Do dhuais',
+  'js.wheel.discount': 'Lascaine {percent}%',
+  'js.wheel.delivery': 'Seachadadh saor in aisce',
+  'js.wheel.copied': 'Cóipeáladh an cód.',
+  'js.wheel.copyFailed': 'Roghnaigh an cód agus cóipeáil de láimh é.',
+
   // Product cards and pages
   'product.viewDetails': 'Féach ar na sonraí',
   'product.viewDetailsOf': 'Féach ar shonraí {name}',
@@ -301,6 +330,20 @@ const ga: Partial<Record<string, string>> = {
   'checkout.collection': 'Bailigh ó phointe bailiúcháin',
   'checkout.continuePayment': 'Ar aghaidh chuig an íocaíocht',
   'checkout.deliveryLabel': 'Seachadadh',
+  'checkout.addDiscount': 'Cuir cód lascaine leis',
+  'checkout.discountCode': 'Cód lascaine',
+  'checkout.discountHint':
+    'Greamaigh do chód Cas an roth chun buachan. Cuir d’ordú isteach laistigh de 10 nóiméad tar éis duit an roth a chasadh.',
+  'checkout.discountApplied': 'Lascaine curtha i bhfeidhm',
+  'checkout.discount': 'Lascaine',
+  'checkout.error.discountCode':
+    'Tá an cód seo neamhbhailí, imithe in éag nó níl sé ar fáil. Seiceáil an cód nó bain é chun leanúint ar aghaidh.',
+  'checkout.error.deliveryAlreadyFree':
+    'Tá an seachadadh saor in aisce cheana féin. Roghnaigh seachadadh sainluais chun an cód seo a úsáid.',
+  'checkout.error.discountChanged':
+    'D’athraigh an praghas agus an cód á sheiceáil againn. Roghnaigh Cuir i bhfeidhm arís.',
+  'checkout.paymentInProgress':
+    'Tá íocaíocht le cárta ar siúl cheana féin don chiseán seo. Críochnaigh í nó cealaigh í sula n-athraíonn tú an t-ordú.',
   'checkout.free': 'Saor in aisce',
   'checkout.paidFromCredit':
     "Íocfar as d'ordú leis an iarmhéid creidmheasa ar do chuntas.",

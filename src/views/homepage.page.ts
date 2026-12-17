@@ -1,6 +1,7 @@
 import type { BasketResponseDto } from '../dtos/basketDto';
 import { t } from '../i18n/runtime';
 import type { CatalogProduct } from '../services/catalog-service';
+import { WHEEL_SECTORS } from '../util/wheel';
 import { type BasketSummary, toBasketSummary } from './basket.page';
 
 /*
@@ -28,6 +29,7 @@ export interface HomepagePage {
   isAuthenticated: boolean;
   accountName: string;
   headline: TypedHeadline;
+  wheelSectors: typeof WHEEL_SECTORS;
   products: HomepageProductView[];
   conveyorCards: ConveyorCardView[];
   basketSummary: BasketSummary;
@@ -90,6 +92,7 @@ export function buildHomepage({
     isAuthenticated: account !== null,
     accountName: account?.name ?? t('account.label'),
     headline: typedHeadline(t('home.heading')),
+    wheelSectors: WHEEL_SECTORS,
     products: products.map(({ id, name, priceLabel, image }) => ({
       id: String(id),
       name,

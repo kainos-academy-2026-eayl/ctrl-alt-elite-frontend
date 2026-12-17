@@ -606,6 +606,18 @@ describe('frontend routes', () => {
   });
 
   describe('GET /', () => {
+    it('invites guests to sign up or log in without offering a spin', async () => {
+      const html = await (await fetch(`${base}/`)).text();
+      const dialog = html.match(
+        /<dialog id="wheel-dialog"[\s\S]*?<\/dialog>/,
+      )?.[0];
+      assert.ok(dialog);
+      assert.match(dialog, /href="\/register"[^>]*>Sign up now to spin/);
+      assert.match(dialog, /href="\/login">Log in/);
+      assert.doesNotMatch(dialog, /id="wheel-spin"/);
+      assert.match(html, /<script src="\/client\/wheel\.js" defer>/);
+    });
+
     it('serves the homepage as html', async () => {
       const res = await fetch(`${base}/`);
       assert.equal(res.status, 200);
@@ -861,6 +873,23 @@ describe('frontend routes', () => {
         redirect: 'manual',
       });
     }
+
+    it('offers the wheel to signed-in customers but not staff', async () => {
+      const customer = await submit('user@example.com', 'CorrectPassword@1');
+      const staff = await submit('admin@example.com', 'CorrectPassword@1');
+      async function homepage(login: Response) {
+        assert.equal(login.status, 303);
+        const headers = { cookie: updateCookies('', login) };
+        return (await fetch(`${base}/`, { headers })).text();
+      }
+      const html = await homepage(customer);
+      assert.match(html, /id="wheel-spin"/);
+      assert.doesNotMatch(html, /href="\/register"/);
+      assert.doesNotMatch(
+        await homepage(staff),
+        /wheel-open|wheel-dialog|wheel\.js/,
+      );
+    });
 
     for (const status of [200, 401, 500, 302]) {
       it(`consumes the backend body for status ${status}`, async () => {
@@ -1569,6 +1598,21 @@ describe('frontend routes', () => {
   });
 
   describe('/api proxy', () => {
+    it('only forwards same-origin spin requests', async () => {
+      const backend = vi.mocked(globalThis.fetch);
+      backend.mockResolvedValueOnce(new Response(null, { status: 401 }));
+      const spin = (origin: string) =>
+        fetch(`${base}/api/wheel/spins`, {
+          method: 'POST',
+          headers: { origin, 'content-type': 'application/json' },
+          body: '{}',
+        });
+      assert.equal((await spin('https://other.example')).status, 403);
+      assert.equal(backend.mock.calls.length, 0);
+      assert.equal((await spin(base)).status, 401);
+      assert.equal(backend.mock.calls.length, 1);
+    });
+
     it('forwards GET requests, status, headers and multiple cookies', async () => {
       const res = await fetch(`${base}/api/echo`, {
         headers: { authorization: 'Bearer token' },

@@ -97,6 +97,36 @@ const cy: Partial<Record<string, string>> = {
   'home.browse': 'Siopa popeth',
   'home.conveyor': "Mwy o'r rheiliau",
   'home.featured': 'Mewn stoc nawr',
+
+  'wheel.title': 'Troellwch i ennill',
+  'wheel.signup': 'Cofrestrwch nawr i droelli',
+  'wheel.perk': 'Mantais i aelodau',
+  'wheel.offer': 'Enillwch hyd at 30% o ostyngiad neu ddanfoniad am ddim.',
+  'wheel.duration': 'Mae eich cod yn para 10 munud.',
+  'wheel.save': 'Arbed',
+  'wheel.deliveryTop': 'Danfoniad',
+  'wheel.deliveryBottom': 'am ddim',
+  'wheel.spin': 'Troellwch yr olwyn',
+  'wheel.retry': 'Rhowch gynnig arall arni',
+  'wheel.code': 'Eich cod',
+  'wheel.time': 'Amser ar ôl',
+  'wheel.copy': 'Copïo’r cod',
+  'js.wheel.checking': 'Wrthi’n gwirio eich gwobr…',
+  'js.wheel.spinning': 'Wrthi’n troelli…',
+  'js.wheel.reserved': 'Mae eich gostyngiad wedi’i gadw ar gyfer archeb.',
+  'js.wheel.redeemed': 'Rydych eisoes wedi defnyddio gostyngiad yr olwyn.',
+  'js.wheel.expired': 'Mae eich cod wedi dod i ben.',
+  'js.wheel.login': 'Mewngofnodwch eto i droelli.',
+  'js.wheel.denied': 'Dim ond cyfrifon cwsmeriaid sy’n gallu troelli.',
+  'js.wheel.failed':
+    'Nid oedd modd gwirio eich gwobr. Rhowch gynnig arall arni.',
+  'js.wheel.congratulations': 'Llongyfarchiadau!',
+  'js.wheel.reward': 'Eich gwobr',
+  'js.wheel.discount': '{percent}% yn llai',
+  'js.wheel.delivery': 'Danfoniad am ddim',
+  'js.wheel.copied': 'Copïwyd y cod.',
+  'js.wheel.copyFailed': 'Dewiswch y cod a’i gopïo â llaw.',
+
   'product.viewDetails': 'Gweld y manylion',
   'product.viewDetailsOf': 'Gweld manylion {name}',
   'product.addToBasket': 'Ychwanegu at y Fasged',
@@ -287,6 +317,20 @@ const cy: Partial<Record<string, string>> = {
   'checkout.collection': 'Casglu o fan casglu',
   'checkout.continuePayment': "Parhau i'r cam talu",
   'checkout.deliveryLabel': 'Dosbarthu',
+  'checkout.addDiscount': 'Ychwanegu cod disgownt',
+  'checkout.discountCode': 'Cod disgownt',
+  'checkout.discountHint':
+    'Gludwch eich cod Troellwch i ennill. Rhowch eich archeb o fewn 10 munud i droelli’r olwyn.',
+  'checkout.discountApplied': 'Disgownt wedi’i roi ar waith',
+  'checkout.discount': 'Disgownt',
+  'checkout.error.discountCode':
+    'Mae’r cod hwn yn annilys, wedi dod i ben neu ddim ar gael. Gwiriwch eich cod neu tynnwch ef i barhau.',
+  'checkout.error.deliveryAlreadyFree':
+    'Mae dosbarthu am ddim eisoes. Dewiswch ddosbarthu cyflym i ddefnyddio’r cod hwn.',
+  'checkout.error.discountChanged':
+    'Newidiodd y pris wrth i ni wirio’ch cod. Dewiswch Rhoi ar waith eto.',
+  'checkout.paymentInProgress':
+    'Mae taliad cerdyn eisoes ar y gweill ar gyfer y fasged hon. Cwblhewch y taliad neu ei ganslo cyn newid yr archeb.',
   'checkout.free': 'Am ddim',
   'checkout.paidFromCredit':
     "Telir am eich archeb o'r balans credyd ar eich cyfrif.",

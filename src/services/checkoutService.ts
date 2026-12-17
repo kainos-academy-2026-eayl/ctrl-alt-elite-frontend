@@ -1,8 +1,11 @@
 import {
   type AccountDto,
   type DeliveryOptionDto,
+  type DiscountQuoteDto,
+  type DiscountQuoteRequestDto,
   isAccountResponse,
   isDeliveryOptionsResponse,
+  isDiscountQuoteDto,
   isOrderResultDto,
   isPaymentMethodsResponse,
   type OrderResultDto,
@@ -41,6 +44,8 @@ export class CheckoutServiceError extends Error {
   }
 }
 
+export class DiscountCodeError extends CheckoutServiceError {}
+
 /**
  * Talks to the backend account, delivery and order APIs. The login token is
  * the backend JWT from the auth_token cookie. It knows nothing about the
@@ -78,11 +83,35 @@ export class CheckoutService {
     return body.paymentMethods;
   }
 
+  async quoteDiscount(
+    token: string,
+    request: DiscountQuoteRequestDto,
+  ): Promise<DiscountQuoteDto> {
+    const body = await this.request(
+      '/api/orders/discount',
+      'POST',
+      token,
+      request,
+    );
+    if (!isDiscountQuoteDto(body)) {
+      throw new CheckoutServiceError(502, SERVER_ERROR_MESSAGE());
+    }
+    return body;
+  }
+
   async placeOrder(
     token: string,
     order: PlaceOrderRequestDto,
   ): Promise<OrderResultDto> {
-    return this.requestOrder('/api/orders', 'POST', token, order);
+    const result = await this.requestOrder('/api/orders', 'POST', token, order);
+    if (
+      order.discountCode &&
+      (!result.order.discountPence ||
+        result.order.totalPence !== order.confirmedTotalPence)
+    ) {
+      throw new CheckoutServiceError(502, SERVER_ERROR_MESSAGE());
+    }
+    return result;
   }
 
   async getOrder(token: string, orderId: string): Promise<OrderResultDto> {
@@ -154,22 +183,35 @@ export class CheckoutService {
       });
     }
     if (!response.ok) {
-      throw new CheckoutServiceError(
-        response.status,
-        await readErrorMessage(response),
-      );
+      throw await readError(response);
     }
     return response.json().catch(() => null);
   }
 }
 
 /** Client errors (4xx) carry a customer-friendly message; server errors do not. */
-async function readErrorMessage(response: Response): Promise<string> {
+async function readError(response: Response): Promise<CheckoutServiceError> {
   if (response.status >= 500) {
     await response.body?.cancel();
-    return SERVER_ERROR_MESSAGE();
+    return new CheckoutServiceError(response.status, SERVER_ERROR_MESSAGE());
   }
   const body: unknown = await response.json().catch(() => null);
+  if (
+    response.status === 409 &&
+    body &&
+    typeof body === 'object' &&
+    'reason' in body
+  ) {
+    if (body.reason === 'DISCOUNT_UNAVAILABLE') {
+      return new DiscountCodeError(409, t('checkout.error.discountCode'));
+    }
+    if (body.reason === 'DELIVERY_ALREADY_FREE') {
+      return new DiscountCodeError(
+        409,
+        t('checkout.error.deliveryAlreadyFree'),
+      );
+    }
+  }
   if (
     body !== null &&
     typeof body === 'object' &&
@@ -177,7 +219,7 @@ async function readErrorMessage(response: Response): Promise<string> {
     typeof body.message === 'string' &&
     body.message.trim() !== ''
   ) {
-    return body.message;
+    return new CheckoutServiceError(response.status, body.message);
   }
-  return SERVER_ERROR_MESSAGE();
+  return new CheckoutServiceError(response.status, SERVER_ERROR_MESSAGE());
 }
