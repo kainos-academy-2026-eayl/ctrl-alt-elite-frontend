@@ -91,7 +91,7 @@ Unlike the existing automatic `main` publishing, PR publishing uses the
 | `POST /basket/items/:productId/remove` | Remove form, then redirects to `/basket` |
 | `POST /basket/checkout` | Verifies the saved basket and redirects to `/checkout` |
 | `GET /checkout` | Checkout, rendered on the server with no client-side JavaScript: [checkoutRouter](src/routes/checkoutRouter.ts) → [CheckoutController](src/controllers/checkoutController.ts) → [CheckoutService](src/services/checkoutService.ts) (calls the backend `/api/account`, `/api/delivery-options`, `/api/payment-methods` and `/api/orders`) → [checkout.page.ts](src/views/checkout.page.ts) → [checkout.njk](src/views/checkout.njk). Anyone without a login session sees only **Log in** (`/login?returnTo=/checkout`) and **Create an account** buttons, because orders are paid from the account's credit balance or by card. Logged-in customers go through three steps, starting with an empty form: 1. their details and home address, 2. delivery (standard 3–5 days, express 1–2 days, or one of three collection points), 3. payment, then **Checkout**. Payment is from their credit balance or, when the backend has Stripe configured, by debit or credit card on Stripe's hosted Checkout page (card details never reach this site). |
-| `POST /checkout` | Every checkout step. The form posts all fields each time (earlier steps as hidden inputs), with `action` set to `find-address`, `use-address`, `continue-to-delivery`, `edit-details`, `continue-to-payment`, `edit-delivery` or `place-order`. Postcodes must really exist: [PostcodeService](src/services/postcodeService.ts) checks them with [postcodes.io](https://postcodes.io) (free, no API key; only the postcode is sent). **Find address** lists six made-up addresses (house numbers on a street generated from the postcode) in the postcode's real town, from [AddressLookupService](src/services/addressLookupService.ts). These are demo data, not real addresses; customers can still type their address in instead. Email addresses and UK phone numbers are checked before the customer can continue, and again by the backend. Placing a credit order clears the `basket_id` cookie and redirects to the confirmation. Placing a card order redirects to Stripe and keeps the basket until the payment is confirmed. Simultaneous submissions for one basket share the same in-process order request. |
+| `POST /checkout` | Every checkout step. The form posts all fields each time (earlier steps as hidden inputs), with `action` set to `find-address`, `use-address`, `continue-to-delivery`, `edit-details`, `continue-to-payment`, `edit-delivery`, `apply-discount`, `remove-discount` or `place-order`. Postcodes must really exist: [PostcodeService](src/services/postcodeService.ts) checks them with [postcodes.io](https://postcodes.io) (free, no API key; only the postcode is sent). **Find address** lists six made-up addresses (house numbers on a street generated from the postcode) in the postcode's real town, from [AddressLookupService](src/services/addressLookupService.ts). These are demo data, not real addresses; customers can still type their address in instead. Email addresses and UK phone numbers are checked before the customer can continue, and again by the backend. Placing a credit order clears the `basket_id` cookie and redirects to the confirmation. Placing a card order redirects to Stripe and keeps the basket until the payment is confirmed. Simultaneous submissions for one basket share the same in-process order request. |
 | `GET /checkout/payment/complete?orderId=` | Where Stripe returns the customer after paying. Asks the backend to check the payment with Stripe, then clears the basket and redirects to the confirmation (which says if the payment is still being confirmed). A cancelled order goes back to the basket with a notice instead. |
 | `GET /checkout/payment/cancelled?orderId=` | Where Stripe returns the customer who leaves without paying. The backend closes the Stripe session and cancels the unpaid order, releasing its stock, and the customer returns to their kept basket with a notice. If the payment went through after all, they see the confirmation. |
 | `GET /checkout/confirmation/:orderId` | Order confirmation ([order-confirmation.njk](src/views/order-confirmation.njk)): says the order was successful and shows the order number, items, delivery, address and remaining credit balance (or "Paid by card"; unpaid card orders say the payment is being confirmed or was not completed). Only the customer who placed the order can see it. |
@@ -117,6 +117,32 @@ Unlike the existing automatic `main` publishing, PR publishing uses the
 | `GET /client/*` | Browser scripts, compiled from [src/client/](src/client) TypeScript into `dist/public/client/` |
 | `/api/*` | Proxied to `BACKEND_ORIGIN` |
 | `GET /health` | Service status and uptime |
+
+**Spin to win** opens on the first homepage visit in a tab. Use the close button
+or press **Escape** to dismiss it. The button beside **Shop all** reopens it.
+Guests can register or log in; registration does not sign them in. After
+logging in, choose **Spin to win** to reopen the wheel.
+Staff do not see it. The tab remembers only that the invitation was shown.
+
+Opening the wheel as a customer checks `GET /api/wheel`. Only **Spin the wheel**
+sends `POST /api/wheel/spins` with `{}` through the same-origin proxy. The
+backend chooses the prize and issues a code valid for ten minutes. Reopening
+shows the existing code and remaining time without replaying the celebration.
+An expired, unused code can be replaced; reserved and redeemed codes block a
+new spin.
+
+Choose **Copy code**, then open **Add a discount code** in checkout step 3
+(Payment). Paste the code and choose **Apply**. The server asks
+`POST /api/orders/discount` for the saving and updates the total and available
+payment options. **Remove** restores the original price. Neither action spends
+the code. Percentages apply to items only. Free delivery covers the £4.99
+express fee; standard delivery and collection are already free.
+
+Place the order before the ten minutes are up. Checkout checks the code and
+total again before paying. Credit spends the reward immediately. A Stripe
+order reserves it until payment succeeds or the unpaid order is cancelled,
+fails or expires. Release does not restart the timer. The confirmation shows
+the saving and actual GBP total. Each account can redeem only one wheel code.
 
 Profile pictures are loaded, previewed, uploaded and removed by the existing
 [browser script](src/client/script.ts). Uploads go through the authenticated

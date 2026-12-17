@@ -57,6 +57,14 @@
   <div class="checkout-layout">
     <form class="checkout-form" action="{{ checkoutUrl }}" method="post">
       <input type="hidden" name="detailsSource" value="{{ detailsSource }}" />
+      {% set showDiscount = step == "payment" and not orderOutcomeUnknown and siteNav and not siteNav().isStaff %}
+      {% if showDiscount and not payment.discount %}
+      {# Enter in the code field applies it rather than editing details or paying. #}
+      <button type="submit" name="action" value="apply-discount" formaction="{{ checkoutUrl }}#checkout-discount" hidden></button>
+      {% elif step != "payment" %}
+      {% if values.discountCode %}{{ hiddenFields(["discountCode"], values) }}{% endif %}
+      {% if values.paymentMethod %}{{ hiddenFields(["paymentMethod"], values) }}{% endif %}
+      {% endif %}
 
       {# Step 1: your details and address #}
       <section class="checkout-panel" aria-labelledby="details-heading">
@@ -157,10 +165,28 @@
         {% if step == "payment" %}
         {% if not payment.cardAvailable %}<p>{{ t('checkout.paidFromCredit') }}</p>{% endif %}
         {% if prefs().isConverted %}<p class="checkout-hint">{{ t('checkout.chargedInPounds') }}</p>{% endif %}
+        {% if showDiscount %}
+        <details id="checkout-discount" class="checkout-discount"{% if payment.discount or fieldErrors.discountCode %} open{% endif %}>
+          <summary>{{ t('checkout.discountApplied') if payment.discount else t('checkout.addDiscount') }}</summary>
+          <div class="checkout-discount-row">
+            {% if payment.discount %}
+            {{ hiddenFields(["discountCode"], values) }}
+            <code>{{ values.discountCode }}</code>
+            {% else %}
+            {{ textField("discountCode", t('checkout.discountCode'), values, fieldErrors, autocomplete="off", hint=t('checkout.discountHint'), optional=true, maxlength=64) }}
+            <button class="checkout-secondary-button" type="submit" name="action" value="apply-discount" formaction="{{ checkoutUrl }}#checkout-discount">{{ t('filters.apply') }}</button>
+            {% endif %}
+            {% if payment.discount or fieldErrors.discountCode %}
+            <button class="checkout-change" type="submit" name="action" value="remove-discount" formaction="{{ checkoutUrl }}#checkout-discount">{{ t('basket.remove') }}<span class="basket-visually-hidden"> {{ t('checkout.discountCode') }}</span></button>
+            {% endif %}
+          </div>
+        </details>
+        {% endif %}
         <dl class="checkout-summary-list checkout-payment">
           {% if not payment.cardAvailable %}<div><dt>{{ t('checkout.creditBalance') }}</dt><dd>{{ payment.creditBalance }}</dd></div>{% endif %}
           <div><dt>{{ t('checkout.items') }}</dt><dd>{{ payment.itemsTotal }}</dd></div>
           <div><dt>{{ t('checkout.deliveryLabel') }}</dt><dd>{{ payment.deliveryPrice }}</dd></div>
+          {% if payment.discount %}<div class="checkout-saving"><dt>{{ t('checkout.discount') }}</dt><dd>{{ payment.discount }}</dd></div>{% endif %}
           <div class="checkout-payment-total"><dt>{{ t('checkout.orderTotal') }}</dt><dd>{{ payment.total }}</dd></div>
           {% if not payment.cardAvailable %}<div><dt>{{ t('checkout.balanceAfter') }}</dt><dd>{{ payment.balanceAfter }}</dd></div>{% endif %}
         </dl>

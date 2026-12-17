@@ -12,7 +12,11 @@ import {
   vi,
 } from 'vitest';
 import { createApp } from '../src/app';
-import type { PlaceOrderRequestDto } from '../src/dtos/checkoutDto';
+import {
+  type DiscountQuoteDto,
+  isOrderResultDto,
+  type PlaceOrderRequestDto,
+} from '../src/dtos/checkoutDto';
 import {
   PostcodeService,
   PostcodeServiceError,
@@ -71,6 +75,13 @@ const TEST_JWT_SECRET = 'test-only-profile-secret-with-at-least-32-bytes';
 const ORDER_ID = 'dcfea2c5-bd8f-4297-91dd-7f791e7e07e3';
 const TOKEN = 'customer.jwt.token';
 const STRIPE_URL = 'https://checkout.stripe.com/c/pay/cs_test_123';
+const DISCOUNT_CODE = `SPIN-${'AB'.repeat(16)}`;
+const QUOTE = {
+  itemsTotalPence: 4998,
+  deliveryPricePence: 499,
+  discountPence: 1250,
+  totalPence: 4247,
+};
 
 const DETAILS = {
   firstName: 'Sam',
@@ -118,7 +129,10 @@ function orderResult(
       ],
       itemsTotalPence: 4998,
       deliveryPricePence: 499,
-      totalPence: 5497,
+      ...(backend.orderDiscount
+        ? { discountPence: backend.orderDiscount }
+        : {}),
+      totalPence: 5497 - backend.orderDiscount,
       delivery: {
         id: 'express',
         name: 'Express delivery',
@@ -148,6 +162,10 @@ interface FakeBackend {
   creditBalancePence: number;
   orderStatus: number;
   orderMessage: string;
+  orderReason?: string;
+  orderDiscount: number;
+  quotes: unknown[];
+  quote: DiscountQuoteDto | { reason: string };
   isAccountExpired: boolean;
   orders: PlaceOrderRequestDto[];
   /** Holds POST /api/orders open until released, to test double submits. */
@@ -185,6 +203,9 @@ function resetBackend(): void {
     creditBalancePence: 50000,
     orderStatus: 201,
     orderMessage: '',
+    orderDiscount: 0,
+    quotes: [],
+    quote: QUOTE,
     isAccountExpired: false,
     orders: [],
     holdOrders: null,
@@ -264,16 +285,24 @@ async function handleBackend(req: Request): Promise<Response> {
       },
     });
   }
+  if (pathname === '/api/orders/discount' && req.method === 'POST') {
+    backend.quotes.push(await req.json());
+    return Response.json(backend.quote, {
+      status: 'reason' in backend.quote ? 409 : 200,
+    });
+  }
   if (pathname === '/api/orders' && req.method === 'POST') {
     const order = (await req.json()) as PlaceOrderRequestDto;
     backend.orders.push(order);
     await backend.holdOrders;
     if (backend.orderStatus !== 201) {
       return Response.json(
-        { message: backend.orderMessage },
+        { message: backend.orderMessage, reason: backend.orderReason },
         { status: backend.orderStatus },
       );
     }
+    backend.orderDiscount =
+      order.discountCode === DISCOUNT_CODE ? QUOTE.discountPence : 0;
     if (order.paymentMethod === 'card') {
       return Response.json(
         {
@@ -283,7 +312,9 @@ async function handleBackend(req: Request): Promise<Response> {
         { status: 201 },
       );
     }
-    return Response.json(orderResult(44503), { status: 201 });
+    return Response.json(orderResult(44503 + backend.orderDiscount), {
+      status: 201,
+    });
   }
   if (
     req.method === 'POST' &&
@@ -299,7 +330,7 @@ async function handleBackend(req: Request): Promise<Response> {
     return Response.json(
       backend.cardOrderStatus
         ? orderResult(50000, { status: backend.cardOrderStatus })
-        : orderResult(44503),
+        : orderResult(44503 + backend.orderDiscount),
     );
   }
   if (pathname.startsWith('/api/orders/')) {
@@ -921,8 +952,154 @@ describe('checkout (server-rendered, no JavaScript)', () => {
     assert.match(html, /<dt>Balance after this order<\/dt><dd>£445\.03<\/dd>/);
     assert.match(
       html,
+      /<details id="checkout-discount" class="checkout-discount">\s*<summary>Add a discount code<\/summary>/,
+    );
+    assert.match(html, /id="discountCode" name="discountCode" type="text"/);
+    assert.match(html, /value="apply-discount"[^>]*>Apply<\/button>/);
+    assert.equal(backend.quotes.length, 0);
+    assert.match(
+      html,
       /<button class="basket-button checkout-submit" type="submit" name="action" value="place-order">Checkout<\/button>/,
     );
+  });
+
+  describe('Spin to win discount codes', () => {
+    const form = {
+      ...DETAILS,
+      deliveryOption: 'express',
+      discountCode: ` ${DISCOUNT_CODE.toLowerCase()} `,
+      action: 'apply-discount',
+    };
+    const place = {
+      ...form,
+      action: 'place-order',
+      confirmedTotalPence: '4247',
+    };
+
+    it('previews the saving without ordering and updates credit affordability; Remove restores the total', async () => {
+      backend.creditBalancePence = 4500;
+      const response = await postCheckout(form);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.deepEqual(backend.quotes, [
+        {
+          items: [{ productId: 'lamp-1', quantity: 2 }],
+          deliveryOption: 'express',
+          discountCode: DISCOUNT_CODE,
+        },
+      ]);
+      assert.match(html, /Discount applied/);
+      assert.match(html, /<dt>Discount<\/dt><dd>-£12\.50<\/dd>/);
+      assert.match(html, /<dt>Order total<\/dt><dd>£42\.47<\/dd>/);
+      assert.match(html, /Balance after this order<\/dt><dd>£2\.53/);
+      assert.match(html, /name="confirmedTotalPence" value="4247"/);
+      assert.match(html, /value="place-order">Checkout/);
+      assert.match(html, /value="remove-discount"/);
+      const removed = await (
+        await postCheckout({ ...form, action: 'remove-discount' })
+      ).text();
+      assert.doesNotMatch(removed, /Discount applied|SPIN-AB/);
+      assert.match(removed, /name="confirmedTotalPence" value="5497"/);
+      assert.match(removed, /value="place-order" disabled/);
+      assert.equal(backend.quotes.length, 1);
+      assert.equal(backend.orders.length, 0);
+    });
+
+    it('rechecks the price and sends the code and confirmed amount, not the saving, to pay from credit', async () => {
+      const changed = await postCheckout({
+        ...place,
+        confirmedTotalPence: '5497',
+      });
+      assert.equal(changed.status, 409);
+      assert.match(
+        await changed.text(),
+        /name="confirmedTotalPence" value="4247"/,
+      );
+      assert.equal(backend.orders.length, 0);
+      const paid = await postCheckout(place);
+      assert.equal(paid.status, 303);
+      assert.equal(backend.orders[0]?.discountCode, DISCOUNT_CODE);
+      assert.equal(backend.orders[0]?.confirmedTotalPence, 4247);
+      assert.ok(!Object.hasOwn(backend.orders[0] ?? {}, 'discountPence'));
+      const receipt = await fetchFrontend(
+        `${base}${paid.headers.get('location')}`,
+        {
+          headers: { cookie: LOGIN_COOKIES },
+        },
+      );
+      const html = await receipt.text();
+      assert.match(html, /<dt>Discount<\/dt><dd>-£12\.50<\/dd>/);
+      assert.match(html, /<dt>Paid from credit<\/dt><dd>£42\.47<\/dd>/);
+      assert.match(html, /Remaining credit balance<\/dt><dd>£457\.53/);
+    });
+
+    it('keeps the field open for mistakes and never falls back to a full-price order if a code expires', async () => {
+      for (const discountCode of ['', 'not a code']) {
+        const invalid = await postCheckout({ ...form, discountCode });
+        assert.equal(invalid.status, 400);
+        const html = await invalid.text();
+        assert.match(html, /class="checkout-discount" open/);
+        assert.match(html, /id="discountCode"[^>]*aria-invalid="true"/);
+        assert.match(html, /href="#discountCode"/);
+        assert.match(html, /value="place-order" disabled/);
+      }
+      assert.equal((await postCheckout(form)).status, 200);
+      backend.quote = { reason: 'DISCOUNT_UNAVAILABLE' };
+      const expired = await postCheckout(place);
+      assert.equal(expired.status, 409);
+      const html = await expired.text();
+      assert.match(html, /invalid, expired or unavailable/);
+      assert.match(html, /value="place-order" disabled/);
+      assert.equal(backend.orders.length, 0);
+    });
+
+    it('preserves the code and card selection across edits, and explains when delivery is already free', async () => {
+      backend.paymentMethods = ['credit', 'card'];
+      const card = { ...form, paymentMethod: 'card' };
+      const edited = await (
+        await postCheckout({ ...card, action: 'edit-delivery' })
+      ).text();
+      assert.match(edited, /type="hidden" name="discountCode" value="SPIN-AB/);
+      assert.match(edited, /type="hidden" name="paymentMethod" value="card"/);
+      backend.quote = { reason: 'DELIVERY_ALREADY_FREE' };
+      const payment = await postCheckout({
+        ...card,
+        deliveryOption: 'standard',
+        action: 'continue-to-payment',
+      });
+      assert.equal(payment.status, 409);
+      const html = await payment.text();
+      assert.match(html, /Choose express delivery to use this code/);
+      assert.match(html, /value="card" checked/);
+      assert.equal(backend.orders.length, 0);
+    });
+
+    it('removes the saving and shows an inline message if the reward becomes unavailable during placement', async () => {
+      backend.orderStatus = 409;
+      backend.orderReason = 'DISCOUNT_UNAVAILABLE';
+      const response = await postCheckout(place);
+      assert.equal(response.status, 409);
+      const html = await response.text();
+      assert.doesNotMatch(html, /Discount applied/);
+      assert.match(html, /id="discountCode-error"/);
+      assert.match(html, /value="place-order" disabled/);
+    });
+
+    it('rejects inconsistent quotes, a mismatched basket and invalid receipt amounts', async () => {
+      backend.quote = { ...QUOTE, discountPence: 1 };
+      assert.equal((await postCheckout(place)).status, 503);
+      backend.quote = { ...QUOTE, itemsTotalPence: 5000, totalPence: 4249 };
+      assert.equal((await postCheckout(form)).status, 409);
+      assert.equal(backend.orders.length, 0);
+      const receipt = orderResult(44503);
+      assert.equal(
+        isOrderResultDto({
+          ...receipt,
+          order: { ...receipt.order, discountPence: 1 },
+        }),
+        false,
+      );
+    });
   });
 
   it('asks for a delivery choice before payment', async () => {
@@ -1255,6 +1432,40 @@ describe('checkout (server-rendered, no JavaScript)', () => {
       assert.equal(backend.orders.length, 1);
     });
 
+    it('keeps discounted card retries on the right Stripe session and forgets a cancelled session', async () => {
+      const form = {
+        ...PAYMENT_FORM,
+        paymentMethod: 'card',
+        discountCode: DISCOUNT_CODE,
+        confirmedTotalPence: '4247',
+      };
+      const first = await postCheckout(form);
+      assert.equal(first.headers.get('location'), STRIPE_URL);
+      assert.equal(backend.orders[0]?.discountCode, DISCOUNT_CODE);
+      assert.equal(backend.orders[0]?.confirmedTotalPence, 4247);
+      assert.equal(backend.orders[0]?.paymentMethod, 'card');
+      const retry = await postCheckout(form);
+      assert.equal(retry.headers.get('location'), STRIPE_URL);
+      assert.equal(backend.quotes.length, 1);
+      const different = await postCheckout({
+        ...PAYMENT_FORM,
+        paymentMethod: 'card',
+      });
+      assert.equal(different.status, 409);
+      assert.equal(different.headers.get('location'), null);
+      assert.equal(backend.orders.length, 1);
+      backend.cardOrderStatus = 'CANCELLED';
+      assert.equal(
+        (await getReturn('cancelled')).headers.get('location'),
+        '/basket',
+      );
+      assert.equal(
+        (await postCheckout(form)).headers.get('location'),
+        STRIPE_URL,
+      );
+      assert.equal(backend.orders.length, 2);
+    });
+
     it('only accepts card when the backend offers it', async () => {
       backend.paymentMethods = ['credit'];
       const res = await postCheckout({
@@ -1313,6 +1524,15 @@ describe('checkout (server-rendered, no JavaScript)', () => {
         /basket_notice=.*Your card payment was not completed/,
       );
       assert.deepEqual(backend.paymentRequests, ['cancel']);
+    });
+
+    it('does not promise that no payment was taken while Stripe is still processing', async () => {
+      backend.cardOrderStatus = 'AWAITING_PAYMENT';
+      const res = await getReturn('cancelled');
+      const notice = decodeURIComponent(res.headers.getSetCookie().join('\n'));
+      assert.equal(res.headers.get('location'), '/basket');
+      assert.match(notice, /waiting for your card payment to be confirmed/);
+      assert.doesNotMatch(notice, /not been charged/);
     });
 
     it('asks guests to log in and ignores made-up order ids', async () => {

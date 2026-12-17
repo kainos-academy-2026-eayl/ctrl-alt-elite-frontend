@@ -52,6 +52,7 @@
     <dl class="checkout-summary-list checkout-payment">
       <div><dt>{{ t('checkout.items') }}</dt><dd>{{ itemsTotal }}</dd></div>
       <div><dt>{{ t('checkout.deliveryLabel') }}</dt><dd>{{ deliveryPrice }}</dd></div>
+      {% if discount %}<div class="checkout-saving"><dt>{{ t('checkout.discount') }}</dt><dd>{{ discount }}</dd></div>{% endif %}
       {% if paymentState != "paid" %}
       <div class="checkout-payment-total"><dt>{{ t('checkout.orderTotal') }}</dt><dd>{{ total }}</dd></div>
       {% elif paidByCard %}

@@ -1,4 +1,5 @@
 {% extends "layout.njk" %}
+{% set showWheel = siteNav and not siteNav().isStaff %}
 
 {% block title %}{{ t('home.title') }}{% endblock %}
 {% block description %}{{ t('home.description') }}{% endblock %}
@@ -6,6 +7,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="/assets/home.css" />
+{% if showWheel %}<link rel="stylesheet" href="/assets/wheel.css" />{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -24,7 +26,12 @@
           {%- endfor -%}
         </span></h1>
         <p class="hero-intro">{{ t('home.intro') }}</p>
-        <a class="cta-button" href="/products">{{ t('home.browse') }}</a>
+        <div class="hero-actions">
+          <a class="cta-button" href="/products">{{ t('home.browse') }}</a>
+          {% if showWheel %}
+          <button type="button" class="button-secondary" id="wheel-open" aria-haspopup="dialog" aria-controls="wheel-dialog" hidden>{{ t('wheel.title') }}</button>
+          {% endif %}
+        </div>
       </div>
       {% if products and products.length >= 2 %}
       {# Decorative: the same products are listed, with names, just below. #}
@@ -35,6 +42,8 @@
       </div>
       {% endif %}
     </section>
+
+    {% if showWheel %}{% include "_wheel.njk" %}{% endif %}
 
     {% if products and products.length %}
     <section class="page-width products" aria-labelledby="products-heading">
@@ -86,4 +95,8 @@
       </div>
     </section>
     {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if showWheel %}<script src="/client/wheel.js" defer></script>{% endif %}
 {% endblock %}

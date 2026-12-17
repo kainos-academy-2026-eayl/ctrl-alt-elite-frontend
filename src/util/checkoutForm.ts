@@ -16,6 +16,7 @@ export const CHECKOUT_FIELDS = [
   'addressLine2',
   'town',
   'deliveryOption',
+  'discountCode',
   'paymentMethod',
 ] as const;
 
@@ -31,6 +32,8 @@ export const CHECKOUT_ACTIONS = [
   'edit-details',
   'continue-to-payment',
   'edit-delivery',
+  'apply-discount',
+  'remove-discount',
   'place-order',
 ] as const;
 
@@ -70,6 +73,7 @@ const MAX_LENGTHS: Record<CheckoutField, number> = {
   addressLine2: 100,
   town: 60,
   deliveryOption: 20,
+  discountCode: 37,
   paymentMethod: 10,
 };
 
@@ -125,6 +129,8 @@ export function readCheckoutForm(body: unknown): CheckoutForm {
     values[field] = readText(fields, field);
   }
   const action = readText(fields, 'action');
+  values.discountCode =
+    action === 'remove-discount' ? '' : values.discountCode.toUpperCase();
   const selected = readText(fields, 'selectedAddress');
   const confirmedTotal = readText(fields, 'confirmedTotalPence');
   return {

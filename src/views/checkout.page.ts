@@ -3,6 +3,7 @@ import {
   type AccountDto,
   AWAITING_PAYMENT,
   type DeliveryOptionDto,
+  type DiscountQuoteDto,
   type OrderResultDto,
   type PaymentMethod,
 } from '../dtos/checkoutDto';
@@ -118,6 +119,7 @@ export interface CheckoutPage {
     creditBalance: string;
     itemsTotal: string;
     deliveryPrice: string;
+    discount: string | null;
     total: string;
     balanceAfter: string;
     canAfford: boolean;
@@ -143,6 +145,7 @@ export interface CheckoutPageInput {
   orderOutcomeUnknown?: boolean;
   addresses?: readonly LookedUpAddress[];
   deliveryOptions?: readonly DeliveryOptionDto[];
+  discount?: DiscountQuoteDto | null;
   /** The ways to pay; credit only when not given. */
   paymentMethods?: readonly PaymentMethod[];
   now: Date;
@@ -194,6 +197,7 @@ export function buildCheckoutPage({
   orderOutcomeUnknown = false,
   addresses = [],
   deliveryOptions = [],
+  discount,
   paymentMethods = ['credit'],
   now,
 }: CheckoutPageInput): CheckoutPage {
@@ -205,7 +209,8 @@ export function buildCheckoutPage({
   );
   const isPastDetails = step !== 'details';
   const isPayment = step === 'payment' && delivery !== undefined;
-  const totalPence = basket.totalPence + (delivery?.pricePence ?? 0);
+  const totalPence =
+    discount?.totalPence ?? basket.totalPence + (delivery?.pricePence ?? 0);
   const creditPence = account?.creditBalancePence ?? 0;
   const canAfford = creditPence >= totalPence;
   const cardAvailable = paymentMethods.includes('card');
@@ -261,6 +266,7 @@ export function buildCheckoutPage({
           creditBalance: formatPounds(creditPence),
           itemsTotal: formatPounds(basket.totalPence),
           deliveryPrice: formatPounds(delivery?.pricePence ?? 0),
+          discount: discount ? formatPounds(-discount.discountPence) : null,
           total: formatPounds(totalPence),
           balanceAfter: formatPounds(Math.max(creditPence - totalPence, 0)),
           canAfford,
@@ -270,7 +276,10 @@ export function buildCheckoutPage({
             cardAvailable,
             canAfford,
           ),
-          canSubmit: canAfford || cardAvailable,
+          canSubmit:
+            (canAfford || cardAvailable) &&
+            !errors.some((error) => error.field === 'discountCode') &&
+            (!formValues.discountCode || !!discount),
           totalPence,
         }
       : null,
@@ -291,6 +300,7 @@ export interface OrderConfirmationPage {
   }[];
   itemsTotal: string;
   deliveryPrice: string;
+  discount: string | null;
   total: string;
   creditBalance: string;
   /** Card orders wait for Stripe; a card order that was never paid is cancelled. */
@@ -332,6 +342,7 @@ export function buildOrderConfirmationPage({
       lineTotal: formatPounds(item.lineTotalPence),
     })),
     itemsTotal: formatPounds(order.itemsTotalPence),
+    discount: order.discountPence ? formatPounds(-order.discountPence) : null,
     deliveryPrice:
       order.deliveryPricePence === 0
         ? t('checkout.free')

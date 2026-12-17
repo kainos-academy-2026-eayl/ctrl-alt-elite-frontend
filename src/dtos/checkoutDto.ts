@@ -1,6 +1,6 @@
 /*
  * Shapes of the backend checkout API (GET /api/account, GET
- * /api/delivery-options, GET /api/payment-methods, POST /api/orders, GET
+ * /api/delivery-options, GET /api/payment-methods, POST /api/orders/discount, POST /api/orders, GET
  * /api/orders/:id and its card payment refresh and cancel). All money is
  * whole pence. Responses are checked before they are shown.
  */
@@ -44,8 +44,26 @@ export interface PlaceOrderRequestDto {
     postcode: string;
   };
   deliveryOption: string;
+  discountCode?: string;
+  confirmedTotalPence?: number;
   /** Left out for credit, which older backends assume. */
   paymentMethod?: 'card';
+}
+
+export type DiscountQuoteRequestDto = Pick<
+  PlaceOrderRequestDto,
+  'items' | 'deliveryOption'
+> & { discountCode: string };
+
+interface OrderTotalsDto {
+  itemsTotalPence: number;
+  deliveryPricePence: number;
+  discountPence?: number;
+  totalPence: number;
+}
+
+export interface DiscountQuoteDto extends OrderTotalsDto {
+  discountPence: number;
 }
 
 export interface OrderItemDto {
@@ -56,14 +74,11 @@ export interface OrderItemDto {
   lineTotalPence: number;
 }
 
-export interface OrderDto {
+export interface OrderDto extends OrderTotalsDto {
   id: string;
   status: string;
   createdAt: string;
   items: OrderItemDto[];
-  itemsTotalPence: number;
-  deliveryPricePence: number;
-  totalPence: number;
   /** Missing from backends that only take credit. */
   paymentMethod?: PaymentMethod;
   delivery: { id: string; name: string; description: string } | null;
@@ -95,7 +110,33 @@ function isObject(value: unknown): value is Fields {
 }
 
 function isPence(value: unknown): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function hasValidTotals(value: Fields): value is Fields & OrderTotalsDto {
+  const {
+    itemsTotalPence,
+    deliveryPricePence,
+    discountPence = 0,
+    totalPence,
+  } = value;
+  return (
+    isPence(itemsTotalPence) &&
+    isPence(deliveryPricePence) &&
+    isPence(discountPence) &&
+    isPence(totalPence) &&
+    Number.isSafeInteger(itemsTotalPence + deliveryPricePence) &&
+    totalPence === itemsTotalPence + deliveryPricePence - discountPence
+  );
+}
+
+export function isDiscountQuoteDto(value: unknown): value is DiscountQuoteDto {
+  return (
+    isObject(value) &&
+    hasValidTotals(value) &&
+    value.discountPence !== undefined &&
+    value.discountPence > 0
+  );
 }
 
 function hasStrings(value: unknown, keys: readonly string[]): value is Fields {
@@ -146,9 +187,7 @@ function isOrderDto(value: unknown): value is OrderDto {
     !hasStrings(value, ['id', 'status', 'createdAt']) ||
     !Array.isArray(value.items) ||
     !value.items.every(isOrderItemDto) ||
-    !isPence(value.itemsTotalPence) ||
-    !isPence(value.deliveryPricePence) ||
-    !isPence(value.totalPence) ||
+    !hasValidTotals(value) ||
     !hasStrings(value.customer, ['firstName', 'lastName', 'email', 'phone']) ||
     !hasStrings(value.address, ['line1', 'town', 'postcode']) ||
     !(value.address.line2 === null || typeof value.address.line2 === 'string')
@@ -169,10 +208,7 @@ function isOrderDto(value: unknown): value is OrderDto {
   }
   const items = value.items as OrderItemDto[];
   const itemsTotal = items.reduce((sum, item) => sum + item.lineTotalPence, 0);
-  return (
-    value.itemsTotalPence === itemsTotal &&
-    value.totalPence === itemsTotal + (value.deliveryPricePence as number)
-  );
+  return value.itemsTotalPence === itemsTotal;
 }
 
 export function isPaymentMethod(value: unknown): value is PaymentMethod {

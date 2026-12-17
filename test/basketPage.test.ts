@@ -5,6 +5,7 @@ import {
   isBasketId,
   isBasketResponseDto,
 } from '../src/dtos/basketDto';
+import { WHEEL_SECTORS } from '../src/util/wheel';
 import {
   buildBasketPage,
   formatItemCount,
@@ -221,6 +222,7 @@ describe('buildHomepage', () => {
       isAuthenticated: true,
       accountName: 'Grace',
       headline: typedHeadline('Log off. Get dressed.'),
+      wheelSectors: WHEEL_SECTORS,
       products: [
         {
           id: 'jeans',
