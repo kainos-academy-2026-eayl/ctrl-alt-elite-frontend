@@ -9,90 +9,6 @@ on:
 permissions: {}
 
 jobs:
-  performance:
-    name: CI Performance Report
-    needs: [test, build, playwright, release]
-    if: always()
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    steps:
-      - name: Write report heading
-        env:
-          INSTALL_START: ${{ needs.test.outputs.install_start }}
-          INSTALL_END: ${{ needs.test.outputs.install_end }}
-          INSTALL_STATUS: ${{ needs.test.outputs.install_status }}
-          LINT_START: ${{ needs.test.outputs.lint_start }}
-          LINT_END: ${{ needs.test.outputs.lint_end }}
-          LINT_STATUS: ${{ needs.test.outputs.lint_status }}
-          TEST_START: ${{ needs.test.outputs.test_start }}
-          TEST_END: ${{ needs.test.outputs.test_end }}
-          TEST_STATUS: ${{ needs.test.outputs.test_status }}
-          BUILD_START: ${{ needs.test.outputs.build_start }}
-          BUILD_END: ${{ needs.test.outputs.build_end }}
-          BUILD_STATUS: ${{ needs.test.outputs.build_status }}
-        run: |
-          echo "## CI Performance Report" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$INSTALL_START" =~ ^[0-9]+$ && "$INSTALL_END" =~ ^[0-9]+$ ]]; then
-            duration=$((INSTALL_END - INSTALL_START))
-            echo "- Install Dependencies: ${duration}s ($INSTALL_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- Install Dependencies: timing unavailable ($INSTALL_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [[ "$LINT_START" =~ ^[0-9]+$ && "$LINT_END" =~ ^[0-9]+$ ]]; then
-            duration=$((LINT_END - LINT_START))
-            echo "- Lint: ${duration}s ($LINT_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- Lint: timing unavailable ($LINT_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-          if [[ "$TEST_START" =~ ^[0-9]+$ && "$TEST_END" =~ ^[0-9]+$ ]]; then
-            duration=$((TEST_END - TEST_START))
-            echo "- Test: ${duration}s ($TEST_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- Test: timing unavailable ($TEST_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-          if [[ "$BUILD_START" =~ ^[0-9]+$ && "$BUILD_END" =~ ^[0-9]+$ ]]; then
-            duration=$((BUILD_END - BUILD_START))
-            echo "- Build: ${duration}s ($BUILD_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- Build: timing unavailable ($BUILD_STATUS)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Report total pipeline time
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
-        with:
-          script: |
-            const { data: run } = await github.rest.actions.getWorkflowRunAttempt({
-              ...context.repo,
-              run_id: context.runId,
-              attempt_number: Number(process.env.GITHUB_RUN_ATTEMPT)
-            });
-            const start = Date.parse(run.run_started_at);
-            if (!Number.isFinite(start)) {
-              throw new Error("Workflow start time is unavailable");
-            }
-            const seconds = Math.floor((Date.now() - start) / 1000);
-            await core.summary
-              .addRaw(`Total Pipeline Time (through reporting): ${seconds}s\n`)
-              .write();
-  release:
-    # Generate a draft only after all existing checks pass on main.
-    needs: [test, build, playwright]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: read
-    steps:
-      - name: Generate release notes
-        uses: release-drafter/release-drafter@6a93d829887aa2e0748befe2e808c66c0ec6e4c7 # v6.4.0
-        with:
-          publish: false
-          disable-autolabeler: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   test:
     name: Test and quality checks
     if: >-
@@ -106,19 +22,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    outputs:
-      install_start: ${{ steps.install.outputs.start }}
-      install_end: ${{ steps.install_end.outputs.end }}
-      build_start: ${{ steps.build.outputs.start }}
-      build_end: ${{ steps.build_end.outputs.end }}
-      lint_start: ${{ steps.lint.outputs.start }}
-      lint_end: ${{ steps.lint_end.outputs.end }}
-      test_start: ${{ steps.test.outputs.start }}
-      test_end: ${{ steps.test_end.outputs.end }}
-      install_status: ${{ steps.install.outcome }}
-      build_status: ${{ steps.build.outcome }}
-      lint_status: ${{ steps.lint.outcome }}
-      test_status: ${{ steps.test.outcome }}
     steps:
       - name: Check out code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -130,56 +33,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Install dependencies
-        id: install
-        run: |
-          start=$(date +%s)
-          echo "start=$start" >> "$GITHUB_OUTPUT"
-          npm ci
-      - name: Finish install timer
-        id: install_end
-        if: always() && steps.install.outputs.start != ''
-        run: |
-          echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
+        run: npm ci
       - name: Audit production dependencies (warning only)
         run: |
           if ! npm audit --omit=dev --audit-level=high; then
             echo "::warning::Production dependency audit reported high/critical vulnerabilities or could not complete. Review the audit output above; this check does not block the pipeline."
           fi
       - name: Build
-        id: build
-        run: |
-          start=$(date +%s)
-          echo "start=$start" >> "$GITHUB_OUTPUT"
-          npm run build
-      - name: Finish build timer
-        id: build_end
-        if: always() && steps.build.outputs.start != ''
-        run: |
-          echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
+        run: npm run build
       - name: Lint
-        id: lint
-        run: |
-          start=$(date +%s)
-          echo "start=$start" >> "$GITHUB_OUTPUT"
-          npm run lint
-      - name: Finish lint timer
-        id: lint_end
-        if: always() && steps.lint.outputs.start != ''
-        run: |
-          echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
+        run: npm run lint
       - name: Test
-        id: test
-        run: |
-          start=$(date +%s)
-          echo "start=$start" >> "$GITHUB_OUTPUT"
-          npm run test
-      - name: Finish test timer
-        id: test_end
-        if: always() && steps.test.outputs.start != ''
-        run: |
-          echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - name: Display message
-        run: echo "schweet"
+        run: npm run test
 
   gitleaks:
     name: Gitleaks PR scan
@@ -229,6 +94,69 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  build:
+    name: Build container image
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t ctrl-alt-elite-frontend:${{ github.sha }} .
+      - name: Smoke-test built image
+        env:
+          IMAGE_TAG: ctrl-alt-elite-frontend:${{ github.sha }}
+        run: |
+          JWT_SECRET=$(openssl rand -hex 32)
+          export JWT_SECRET
+          container_id=$(docker run --detach \
+            --health-interval=2s --health-start-period=0s --health-retries=10 \
+            --env JWT_SECRET \
+            --env BACKEND_ORIGIN=http://127.0.0.1:3001 \
+            "$IMAGE_TAG")
+          trap 'docker rm --force "$container_id" > /dev/null' EXIT
+          for attempt in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' "$container_id")
+            case "$status" in
+              "running healthy")
+                echo "Built image passed its /health check."
+                exit 0
+                ;;
+              *unhealthy|exited*|dead*)
+                break
+                ;;
+            esac
+            sleep 2
+          done
+          echo "::error::Built image failed to become healthy."
+          docker logs "$container_id"
+          docker inspect --format '{{json .State}}' "$container_id"
+          exit 1
+      - name: Save requested PR image
+        id: save_pr_image
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.action == 'labeled' &&
+          github.event.label.name == 'publish-image' &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          docker save --output "$RUNNER_TEMP/pr-image.tar" \
+            "ctrl-alt-elite-frontend:$GITHUB_SHA"
+      - name: Upload PR image
+        if: steps.save_pr_image.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pr-image
+          path: ${{ runner.temp }}/pr-image.tar
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   # Reports known vulnerabilities in the image; findings do not block publishing.
   trivy:
@@ -281,136 +209,6 @@ jobs:
         with:
           sarif_file: trivy.sarif
           category: trivy-frontend-image
-
-  # After checks pass on main, uploads the image to ACR with its commit SHA tag.
-  # This stores the image in the registry; it does not deploy the application.
-  push:
-    name: Publish frontend image to ACR
-    needs: [test, build, playwright]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - name: Sign in to Azure
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Log Docker in to ACR
-        env:
-          ACR_NAME: ${{ vars.ACR_CTRL }}
-        run: az acr login --name "$ACR_NAME"
-      - name: Build and push commit image
-        env:
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
-        run: |
-          docker build --tag "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA" .
-          docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA"
-
-  # The publish-image label requests a test image for a same-repository PR.
-  # Waits for build, Playwright and any configured environment approval.
-  # Uses a PR-specific tag without changing latest.
-  publish_pr:
-    name: Publish PR frontend image to ACR
-    needs: [build, playwright]
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.action == 'labeled' &&
-      github.event.label.name == 'publish-image' &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: pr-images
-    permissions:
-      id-token: write
-    steps:
-      - name: Download PR image
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: pr-image
-          path: ${{ runner.temp }}
-      - name: Load PR image
-        run: docker load --input "$RUNNER_TEMP/pr-image.tar"
-      - name: Sign in to Azure
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Log Docker in to ACR
-        env:
-          ACR_NAME: ${{ vars.ACR_CTRL }}
-        run: az acr login --name "$ACR_NAME"
-      - name: Tag and push PR image
-        env:
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          docker tag "ctrl-alt-elite-frontend:$GITHUB_SHA" \
-            "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:pr-$PR_NUMBER-$GITHUB_SHA"
-          docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:pr-$PR_NUMBER-$GITHUB_SHA"
-
-  # Also tags the published image as latest, only if its commit is still main HEAD.
-  update_latest:
-    name: Update latest frontend image tag
-    needs: push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: acr-frontend-main-latest
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Sign in to Azure
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Log Docker in to ACR
-        env:
-          ACR_NAME: ${{ vars.ACR_CTRL }}
-        run: az acr login --name "$ACR_NAME"
-      - name: Prepare latest image tag
-        env:
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
-        run: |
-          docker pull "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA"
-          docker tag "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA" \
-            "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:latest"
-      - name: Check current main HEAD
-        id: main_head
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
-        with:
-          script: |
-            const { data } = await github.rest.git.getRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: 'heads/main',
-            });
-            const isCurrent = data.object.sha === context.sha;
-            core.setOutput('is_current', isCurrent);
-            if (!isCurrent) {
-              core.info('Skipping latest: this run no longer matches main HEAD.');
-            }
-      - name: Push latest image tag
-        if: steps.main_head.outputs.is_current == 'true'
-        env:
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
-        run: docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:latest"
 
   playwright:
     name: Playwright test harness
@@ -556,64 +354,197 @@ jobs:
           cd test-harness
           npx playwright test --grep-invert 'Shop link opens the product catalogue$'
 
-  build:
-    name: Build container image
-    needs: test
+  # The publish-image label requests a test image for a same-repository PR.
+  # Waits for build, Playwright and any configured environment approval.
+  # Uses a PR-specific tag without changing latest.
+  publish_pr:
+    name: Publish PR frontend image to ACR
+    needs: playwright
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'publish-image' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: pr-images
+    permissions:
+      id-token: write
+    steps:
+      - name: Download PR image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pr-image
+          path: ${{ runner.temp }}
+      - name: Load PR image
+        run: docker load --input "$RUNNER_TEMP/pr-image.tar"
+      - name: Sign in to Azure
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Log Docker in to ACR
+        env:
+          ACR_NAME: ${{ vars.ACR_CTRL }}
+        run: az acr login --name "$ACR_NAME"
+      - name: Tag and push PR image
+        env:
+          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          docker tag "ctrl-alt-elite-frontend:$GITHUB_SHA" \
+            "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:pr-$PR_NUMBER-$GITHUB_SHA"
+          docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:pr-$PR_NUMBER-$GITHUB_SHA"
+
+  # After checks pass on main, uploads the image to ACR with its commit SHA tag.
+  # This stores the image in the registry; it does not deploy the application.
+  push:
+    name: Publish frontend image to ACR
+    needs: playwright
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
+      id-token: write
     steps:
       - name: Check out code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: Lint Dockerfile
+        run: |
+          docker run --rm --network none -i \
+            hadolint/hadolint@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e \
+            < Dockerfile
       - name: Build image
         run: docker build -t ctrl-alt-elite-frontend:${{ github.sha }} .
-      - name: Smoke-test built image
-        env:
-          IMAGE_TAG: ctrl-alt-elite-frontend:${{ github.sha }}
-        run: |
-          container_id=$(docker run --detach \
-            --health-interval=2s --health-start-period=0s --health-retries=10 \
-            --env JWT_SECRET=ci-smoke-test-secret-at-least-32-bytes \
-            --env BACKEND_ORIGIN=http://127.0.0.1:3001 \
-            "$IMAGE_TAG")
-          trap 'docker rm --force "$container_id" > /dev/null' EXIT
-          for attempt in $(seq 1 30); do
-            status=$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' "$container_id")
-            case "$status" in
-              "running healthy")
-                echo "Built image passed its /health check."
-                exit 0
-                ;;
-              *unhealthy|exited*|dead*)
-                break
-                ;;
-            esac
-            sleep 2
-          done
-          echo "::error::Built image failed to become healthy."
-          docker logs "$container_id"
-          docker inspect --format '{{json .State}}' "$container_id"
-          exit 1
-      - name: Save requested PR image
-        id: save_pr_image
-        if: >-
-          github.event_name == 'pull_request' &&
-          github.event.action == 'labeled' &&
-          github.event.label.name == 'publish-image' &&
-          github.event.pull_request.user.login != 'dependabot[bot]' &&
-          github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          docker save --output "$RUNNER_TEMP/pr-image.tar" \
-            "ctrl-alt-elite-frontend:$GITHUB_SHA"
-      - name: Upload PR image
-        if: steps.save_pr_image.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Sign in to Azure
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
-          name: pr-image
-          path: ${{ runner.temp }}/pr-image.tar
-          if-no-files-found: error
-          retention-days: 7
-          overwrite: true
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Log Docker in to ACR
+        env:
+          ACR_NAME: ${{ vars.ACR_CTRL }}
+        run: az acr login --name "$ACR_NAME"
+      - name: Build and push commit image
+        env:
+          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+        run: |
+          docker build --tag "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA" .
+          docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA"
+
+  # Also tags the published image as latest, only if its commit is still main HEAD.
+  update_latest:
+    name: Update latest frontend image tag
+    needs: push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: acr-frontend-main-latest
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Sign in to Azure
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Log Docker in to ACR
+        env:
+          ACR_NAME: ${{ vars.ACR_CTRL }}
+        run: az acr login --name "$ACR_NAME"
+      - name: Prepare latest image tag
+        env:
+          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+        run: |
+          docker pull "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA"
+          docker tag "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:$GITHUB_SHA" \
+            "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:latest"
+      - name: Check current main HEAD
+        id: main_head
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const { data } = await github.rest.git.getRef({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: 'heads/main',
+            });
+            const isCurrent = data.object.sha === context.sha;
+            core.setOutput('is_current', isCurrent);
+            if (!isCurrent) {
+              core.info('Skipping latest: this run no longer matches main HEAD.');
+            }
+      - name: Push latest image tag
+        if: steps.main_head.outputs.is_current == 'true'
+        env:
+          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+        run: docker push "$ACR_LOGIN_SERVER/ctrl-alt-elite-frontend:latest"
+
+  release:
+    name: Draft release notes
+    needs: playwright
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Generate release notes
+        uses: release-drafter/release-drafter@6a93d829887aa2e0748befe2e808c66c0ec6e4c7 # v6.4.0
+        with:
+          publish: false
+          disable-autolabeler: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  performance:
+    name: CI Performance Report
+    needs: release
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Report check timings and elapsed pipeline time
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const attempt = {
+              ...context.repo,
+              run_id: context.runId,
+              attempt_number: Number(process.env.GITHUB_RUN_ATTEMPT)
+            };
+            const { data: run } = await github.rest.actions.getWorkflowRunAttempt(attempt);
+            const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRunAttempt(attempt);
+            const start = Date.parse(run.run_started_at);
+            if (!Number.isFinite(start)) {
+              throw new Error("Workflow start time is unavailable");
+            }
+
+            // Match the job and step names above, including on failed or skipped runs.
+            const checks = jobs.find(job => job.name === "Test and quality checks");
+            const rows = ["Install dependencies", "Build", "Lint", "Test"].map(name => {
+              const step = checks?.steps?.find(step => step.name === name);
+              const duration = Date.parse(step?.completed_at) - Date.parse(step?.started_at);
+              const timing = step?.conclusion !== "skipped" && duration >= 0
+                ? `${Math.floor(duration / 1000)}s`
+                : "timing unavailable";
+              return `${name}: ${timing} (${step?.conclusion ?? "not run"})`;
+            });
+            const seconds = Math.floor((Date.now() - start) / 1000);
+            await core.summary
+              .addHeading("CI Performance Report", 2)
+              .addList(rows)
+              .addRaw(`Total Pipeline Time (through reporting): ${seconds}s\n`)
+              .write();

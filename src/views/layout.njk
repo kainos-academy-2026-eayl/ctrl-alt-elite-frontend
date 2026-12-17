@@ -67,9 +67,26 @@
           </ul>
         </div>
       </nav>
-      <p class="footer-copyright">{{ t('site.copyright', { year: currentYear or calendarYear() }) }}</p>
+      <p class="footer-copyright">
+        {{ t('site.copyright', { year: currentYear or calendarYear() }) }}
+        <button hidden type="button" class="astra-star" aria-label="{{ t('astra.title') }}" aria-haspopup="dialog" title="{{ t('astra.title') }}">&#10022;</button>
+      </p>
     </div>
   </footer>
+  <dialog class="astra" aria-labelledby="astra-title" aria-describedby="astra-poem">
+    <h2 id="astra-title">
+      <svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 39 Q16 21 21 5 Q26 18 37 39 Q21 29 4 20 Q26 19 43 15 Q26 30 8 41 L13 30"/>
+        <path d="M31 10 l4 -6 M38 11 l6 -3 M6 29 l-4 2"/>
+      </svg>
+      {{ t('astra.title') }}
+    </h2>
+    <p id="astra-poem" aria-live="polite" aria-atomic="true"></p>
+    <form method="dialog">
+      <button type="button" id="astra-write">{{ t('astra.write') }} <span aria-hidden="true">&#8594;</span></button>
+      <button type="submit" aria-label="{{ t('preferences.close') }}">&#215;</button>
+    </form>
+  </dialog>
   {% include "_browserMessages.njk" %}
   <script src="/client/script.js" defer></script>
   {% block scripts %}{% endblock %}
