@@ -36,6 +36,8 @@ const fr: Partial<Record<string, string>> = {
   'horse.happy': 'Le cheval se blottit contre votre main.',
   'horse.eating': 'Croc, croc... Le cheval mange une pomme.',
   'site.home.link': 'Accueil',
+  'spotify.heading': 'Écouter sur Spotify',
+  'spotify.frameTitle': 'Lecteur de playlist Spotify',
   'preferences.button': 'Accessibilité, langue et devise',
   'preferences.heading': 'Accessibilité',
   'preferences.label': 'Langue et devise',

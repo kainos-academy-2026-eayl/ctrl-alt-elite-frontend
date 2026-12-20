@@ -424,6 +424,9 @@ describe('frontend routes', () => {
     assert.ok(frontendPolicy.includes("default-src 'self'"));
     assert.ok(frontendPolicy.includes("script-src 'self'"));
     assert.ok(frontendPolicy.includes("img-src 'self' data: blob:"));
+    assert.ok(
+      frontendPolicy.includes("frame-src 'self' https://open.spotify.com"),
+    );
     if (path === '/api/missing') {
       assert.equal(policies[1]?.trim(), "default-src 'none'");
     }
@@ -610,7 +613,13 @@ describe('frontend routes', () => {
       const res = await fetch(`${base}/`);
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
-      assert.match(await res.text(), /<html/i);
+      const html = await res.text();
+      assert.match(html, /<html/i);
+      assert.match(
+        html,
+        /src="https:\/\/open\.spotify\.com\/embed\/playlist\/6t6PBbDDIgs9edZ5lnyIpJ/,
+      );
+      assert.match(html, /title="Spotify playlist player"/);
     });
 
     it('renders an Add to Basket form for each Featured product without JavaScript', async () => {
@@ -1455,6 +1464,10 @@ describe('frontend routes', () => {
       const res = await fetch(`${base}/unavailable`);
       assert.equal(res.status, 503);
       assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+      assert.match(
+        await res.text(),
+        /src="https:\/\/open\.spotify\.com\/embed\/playlist\/6t6PBbDDIgs9edZ5lnyIpJ/,
+      );
     });
   });
 

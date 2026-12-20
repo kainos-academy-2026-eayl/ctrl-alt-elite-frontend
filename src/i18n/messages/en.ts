@@ -45,6 +45,8 @@ const en = {
   'horse.happy': 'The horse leans into your hand.',
   'horse.eating': 'Crunch, crunch... The horse is eating an apple.',
   'site.home.link': 'Home',
+  'spotify.heading': 'Listen on Spotify',
+  'spotify.frameTitle': 'Spotify playlist player',
 
   // Floating accessibility, language and currency menu
   'preferences.button': 'Accessibility, language and currency',

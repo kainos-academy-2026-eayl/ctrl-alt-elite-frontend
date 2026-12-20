@@ -36,6 +36,8 @@ const ga: Partial<Record<string, string>> = {
   'horse.happy': 'Luíonn an capall isteach i do lámh.',
   'horse.eating': 'Cnog, cnag... Tá an capall ag ithe úill.',
   'site.home.link': 'Baile',
+  'spotify.heading': 'Éist ar Spotify',
+  'spotify.frameTitle': 'Seinnteoir seinmliosta Spotify',
 
   // Floating accessibility, language and currency menu
   'preferences.button': 'Inrochtaineacht, teanga agus airgeadra',

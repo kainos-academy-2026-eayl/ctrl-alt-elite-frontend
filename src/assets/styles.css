@@ -440,6 +440,27 @@ h1 {
   font-size: 0.9rem;
 }
 
+.spotify-player {
+  margin: 2rem auto;
+}
+
+.spotify-player h2 {
+  margin: 0 0 0.75rem;
+  color: var(--cae-ink);
+  font-size: 1.1rem;
+}
+
+.site-footer .spotify-player h2 {
+  color: var(--cae-chrome-text);
+}
+
+.spotify-player iframe {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  border-radius: 12px;
+}
+
 .footer-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);

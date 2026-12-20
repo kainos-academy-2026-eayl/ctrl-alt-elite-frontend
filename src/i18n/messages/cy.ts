@@ -35,6 +35,8 @@ const cy: Partial<Record<string, string>> = {
   'horse.happy': 'Mae’r ceffyl yn pwyso yn erbyn eich llaw.',
   'horse.eating': 'Crensh, crensh... Mae’r ceffyl yn bwyta afal.',
   'site.home.link': 'Hafan',
+  'spotify.heading': 'Gwrando ar Spotify',
+  'spotify.frameTitle': 'Chwaraewr rhestr chwarae Spotify',
   'preferences.button': 'Hygyrchedd, iaith ac arian cyfred',
   'preferences.heading': 'Hygyrchedd',
   'preferences.label': 'Iaith ac arian cyfred',
